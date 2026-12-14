@@ -325,6 +325,10 @@ button.pill { cursor: pointer; }
   .nav-btn[aria-current="page"] { border-top-color: transparent; }
   body.side #app { margin-left: 190px; max-width: 1100px; }
 }
+
+.b.tp { background: var(--surface-2); border: 1px solid var(--line); color: var(--fg); }
+
+.b.nm { background: var(--brand); color: var(--brand-ink); }
 </style>
 </head>
 <body>
@@ -352,6 +356,8 @@ button.pill { cursor: pointer; }
 
 <main class="wrap" id="app" hidden>
   <div class="banner" id="net-banner" hidden><span>Sem internet. Pode preencher normalmente: fica salvo no celular e é enviado quando o sinal voltar.</span></div>
+
+  <div id="grupo-bar" class="chips" style="margin:2px 0 12px;flex-wrap:wrap" hidden></div>
 
   <!-- ===== NOVO REGISTRO ===== -->
   <section id="tab-dash" hidden>
@@ -384,10 +390,14 @@ button.pill { cursor: pointer; }
           <label class="lbl">Placa *</label>
           <div class="chips" id="plate-chips"></div>
         </div>
+        <div>
+          <label class="lbl" for="tipo-veic">Tipo de veículo <span class="hint" style="text-transform:none;letter-spacing:0">(preenche sozinho pela placa)</span></label>
+          <select class="field" id="tipo-veic"></select>
+        </div>
 
         <div class="row2 keep">
           <div>
-            <label class="lbl" for="embark-date">Data embarque *</label>
+            <label class="lbl" for="embark-date">Data de coleta *</label>
             <input class="field" type="date" id="embark-date" required>
           </div>
           <div>
@@ -396,10 +406,34 @@ button.pill { cursor: pointer; }
           </div>
         </div>
 
-        <div>
-          <label class="lbl" for="invoice">Nota fiscal (NF)</label>
-          <input class="field" type="text" id="invoice" inputmode="numeric" placeholder="Ex: 000.123.456" autocomplete="off">
+        <div id="notas-wrap">
+          <label class="lbl">Notas fiscais <span class="hint" style="text-transform:none;letter-spacing:0">(número e valor de cada nota)</span></label>
+          <div id="notas" class="stack" style="gap:8px"></div>
+          <button type="button" class="btn soft mini" style="margin-top:8px" data-act="nota-add">+ Adicionar outra nota</button>
+          <span class="hint" id="notas-total"></span>
+          <input type="hidden" id="invoice"><input type="hidden" id="valor-nf">
         </div>
+      </div>
+        <div>
+          <label class="lbl" for="valor-nf">Valor da NF (R$)</label>
+          <input class="field" type="number" id="valor-nf" inputmode="decimal" step="0.01" min="0" placeholder="0,00" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="card stack" id="card-carga">
+        <h2><span>Carga</span><span class="hint">produto e modelo: motorista</span></h2>
+        <div><label class="lbl" for="produto">Produto</label><select class="field" id="produto"></select></div>
+        <div><label class="lbl" for="model">Modelo</label><select class="field" id="model"></select><input class="field" type="text" id="model-txt" placeholder="Modelo (esta categoria não tem lista)" autocomplete="off" hidden></div>
+      </div>
+
+      <div class="card stack" id="card-adm" hidden>
+        <h2><span>Complemento da administração</span><span class="hint">só administrador</span></h2>
+        <div><label class="lbl" for="numero-in">Coleta nº <span class="hint" style="text-transform:none;letter-spacing:0">(automático; digite um número que já existe para juntar esta viagem à mesma coleta)</span></label><input class="field" type="number" id="numero-in" inputmode="numeric" min="1" step="1" placeholder="Automático" autocomplete="off"></div>
+        <div><label class="lbl" for="tipo-ent">Tipo de entrega</label><select class="field" id="tipo-ent"></select></div>
+        <div><label class="lbl" for="pagador">Pagador do frete</label><select class="field" id="pagador"></select><span class="hint" id="pagador-cnpj"></span></div>
+        <div><label class="lbl" for="categoria">Categoria</label><select class="field" id="categoria"></select></div>
+        <div><label class="lbl" for="destinatario">Destinatário</label><input class="field" type="text" id="destinatario" placeholder="Quem recebe" autocomplete="off"></div>
+        <div><label class="lbl" for="chassis">Chassi do equipamento</label><input class="field" type="text" id="chassis" placeholder="Ex: 1BM6110J..." style="text-transform:uppercase" autocomplete="off"></div>
       </div>
 
       <div class="card stack">
@@ -423,13 +457,13 @@ button.pill { cursor: pointer; }
       <div class="card stack">
         <h2><span>3. Trajeto, departamento e KM</span><span class="hint" id="km-hint"></span></h2>
         <div>
-          <label class="lbl" for="origin">Origem *</label>
-          <input class="field" type="text" id="origin" list="origin-list" placeholder="Local de saída / embarque" required autocomplete="off">
+          <label class="lbl" for="origin">Local de coleta *</label>
+          <input class="field" type="text" id="origin" list="origin-list" placeholder="Onde carregou" required autocomplete="off">
           <datalist id="origin-list"></datalist>
         </div>
         <div>
-          <label class="lbl" for="destination">Destino *</label>
-          <input class="field" type="text" id="destination" list="dest-list" placeholder="Local de entrega / descarga" required autocomplete="off">
+          <label class="lbl" for="destination">Endereço de entrega *</label>
+          <input class="field" type="text" id="destination" list="dest-list" placeholder="Endereço onde entregou" required autocomplete="off">
           <datalist id="dest-list"></datalist>
         </div>
         <div>
@@ -451,17 +485,7 @@ button.pill { cursor: pointer; }
       </div>
 
       <div class="card stack">
-        <h2><span>4. Equipamento e observações</span></h2>
-        <div class="row2">
-          <div>
-            <label class="lbl" for="model">Modelo</label>
-            <input class="field" type="text" id="model" placeholder="Ex: Trator 6110J" autocomplete="off">
-          </div>
-          <div>
-            <label class="lbl" for="chassis">Chassi</label>
-            <input class="field" type="text" id="chassis" placeholder="Ex: 1BM6110J..." style="text-transform:uppercase" autocomplete="off">
-          </div>
-        </div>
+        <h2><span>4. Observações</span></h2>
         <div class="stack" style="gap:8px">
           <label class="lbl" for="obs1" style="margin:0">OBS</label>
           <input class="field" type="text" id="obs1" placeholder="Observação, linha 1" autocomplete="off">
@@ -518,6 +542,8 @@ button.pill { cursor: pointer; }
       <div id="f-driver-wrap"><label class="lbl" for="f-driver">Motorista</label><select class="field" id="f-driver"></select></div>
       <div><label class="lbl" for="f-plate">Placa</label><select class="field" id="f-plate"></select></div>
       <div><label class="lbl" for="f-dept">Departamento</label><select class="field" id="f-dept"></select></div>
+      <div><label class="lbl" for="f-tipo">Tipo de entrega</label><select class="field" id="f-tipo"></select></div>
+      <div><label class="lbl" for="f-cat">Categoria</label><select class="field" id="f-cat"></select></div>
     </div>
     <input class="field" style="height:44px" type="search" id="f-q" placeholder="Buscar NF, origem, destino, chassi, OBS…" autocomplete="off">
     <div class="chips" id="f-lanc-wrap" style="margin-top:10px" hidden></div>
@@ -543,6 +569,18 @@ button.pill { cursor: pointer; }
     <button type="button" class="btn" data-act="scan-rot">Girar</button>
     <button type="button" class="btn" data-act="scan-back" id="scan-back" hidden>Voltar</button>
     <button type="button" class="btn primary" data-act="scan-next" id="scan-next">Recortar</button>
+  </div>
+</div>
+
+<div class="modal" id="chk-modal" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="chk-title">
+    <h3 id="chk-title">Conferência</h3>
+    <p class="hint" id="chk-sub"></p>
+    <div id="chk-list" class="stack" style="gap:8px;margin:10px 0"></div>
+    <div class="two">
+      <button type="button" class="btn" data-act="chk-close">Cancelar</button>
+      <button type="button" class="btn primary" id="chk-ok" data-act="chk-ok" disabled>Marcar como conferido</button>
+    </div>
   </div>
 </div>
 
@@ -620,7 +658,7 @@ button.pill { cursor: pointer; }
     lists: { drivers: [], plates: [], depts: [] }, records: [], users: [], lastkm: {},
     tab: 'form', limit: 60, dp: { period: '30d', q: '' },
     f: { period: 'all', from: '', to: '', driver: '', plate: '', dept: '', q: '', open: false, lanc: '' },
-    form: { plate: '', dept: '', driver: '' }, editing: null, editStatus: '', queuedId: null, reuseId: null, queue: [], syncing: false, offlineMode: false, kmAuto: false, saving: false,
+    form: { plate: '', dept: '', driver: '', tipoEnt: '', pagador: '', categoria: '', produto: '', modelo: '', tipoVeic: '' }, editing: null, editStatus: '', queuedId: null, reuseId: null, queue: [], syncing: false, offlineMode: false, kmAuto: false, saving: false,
     confirmCb: null, optSig: '', att: [], attRemoved: [], attBusy: 0, urls: {},
     login: { name: '', admin: false }, poll: null, loadingData: false
   };
@@ -651,7 +689,19 @@ button.pill { cursor: pointer; }
   const TOK = 'frota_tok_v1';
   const getTok = () => { try { return localStorage.getItem(TOK) || ''; } catch (e) { return ''; } };
   const setTok = (t) => { try { if (t) localStorage.setItem(TOK, t); else localStorage.removeItem(TOK); } catch (e) { /* sem armazenamento */ } };
-  const allRecords = () => S.records;
+  // janelas por tipo de veículo: cada uma enxerga só as suas placas (km e importância são diferentes)
+  const GRUPOS = [
+    { k: '', nome: 'Tudo', plates: null },
+    { k: 'baus', nome: 'Baús', plates: ['RDR-3J65', 'PKS-9468'] },
+    { k: 'carreta', nome: 'Carreta de treinamento', plates: ['QTV-3A06/TREINAMENTO'] },
+    { k: 'pesados', nome: 'Pranchas, Munck e Bitruck', plates: ['QTV-3A06/PRANCHA P3', 'RPK-3J04', 'THH-4D83', 'THC-8H45', 'SKC-5B16', 'RPM-3C77'] }
+  ];
+  const grupoAtual = () => GRUPOS.find((g) => g.k === (S.grupo || '')) || GRUPOS[0];
+  const allRecords = () => { const g = grupoAtual(); return g.plates ? S.records.filter((r) => g.plates.indexOf(r.plate) >= 0) : S.records; };
+  function renderGrupos() {
+    const el = $('grupo-bar'); el.hidden = !S.admin || S.tab === 'form' || S.tab === 'admin'; if (el.hidden) return;
+    el.innerHTML = '<span class="hint" style="align-self:center;margin-right:4px">Janela:</span>' + GRUPOS.map((g) => '<button type="button" class="chip" data-act="grupo" data-k="' + g.k + '" aria-pressed="' + (grupoAtual().k === g.k) + '">' + g.nome + '</button>').join('');
+  }
 
   function api(fn) {
     const args = Array.prototype.slice.call(arguments, 1);
@@ -679,9 +729,12 @@ button.pill { cursor: pointer; }
   function cacheBoot(d) { try { localStorage.setItem(BC, JSON.stringify({ at: Date.now(), d: Object.assign({}, d, { records: (d.records || []).slice(0, 80), users: undefined }) })); } catch (e) { /* sem espaço */ } }
   function readBoot() { try { const o = JSON.parse(localStorage.getItem(BC) || 'null'); return o && o.d && o.d.me ? o.d : null; } catch (e) { return null; } }
   function applyBoot(d, fromCache) {
+    try { S.grupo = localStorage.getItem('frota_grupo') || ''; } catch (e) { S.grupo = ''; }
     S.profile = { name: d.me.nome, key: d.me.key, role: d.me.perfil }; S.admin = d.me.perfil === 'admin';
-    S.lists = { drivers: d.drivers || [], plates: d.lists.plates || [], depts: d.lists.depts || [] };
-    S.records = (d.records || []).map((r) => Object.assign({ attachments: [] }, r));
+    const G = window.GRUPO_FROTA; // janela por grupo de veículos (opcional)
+    S.lists = { drivers: d.drivers || [], plates: (d.lists.plates || []).filter((p) => !G || G.plates.indexOf(p) >= 0), depts: d.lists.depts || [] };
+    S.records = (d.records || []).filter((r) => !G || G.plates.indexOf(r.plate) >= 0).map((r) => Object.assign({ attachments: [] }, r));
+    if (G) { const hh = document.querySelector('.who h1'); if (hh) hh.textContent = 'Diário de Bordo · ' + G.nome; }
     S.lastkm = d.lastkm || {}; S.users = d.users || []; S.appUrl = window.FROTA_API ? (location.origin + location.pathname) : (d.url || S.appUrl);
     if (!fromCache) cacheBoot(d);
   }
@@ -712,6 +765,17 @@ button.pill { cursor: pointer; }
     return true;
   }
   const isOpen = (r) => r.status === 'andamento';
+  const needsCompl = (r) => !isOpen(r) && (!r.tipoEnt || !r.pagador || !r.categoria);
+  const BASE = {"tipos": ["ENTREGA CLIENTE", "COLETA DE USADOS", "TRANSFERÊNCIA", "CHICO", "DEMONSTRAÇÃO", "DEVOLUÇÃO", "OFICINA", "COMPRA DE NOVOS", "FEIRAS E EVENTOS", "CORTESIA", "MANUTENÇÃO", "LIXO", "TREINAMENTO", "PATRIMONIO"], "cats": ["CA", "DB", "DN", "CARRO", "PV", "IMP", "TR", "PC", "CP", "PL", "PEÇAS", "JDC", "GATTOR", "DESLOCAMENTO", "LIXO", "TELEHANDLER", "RETORNO", "SERVIÇO DE MUNCK"], "pag": [["TERESINA - LINHA VERDE", "40.512.337/0017-60"], ["ROSÁRIO / CORRENTINA - LINHA VERDE", "40.512.337/0004-45"], ["RODA VELHA / SÃO DESIDÉRIO - LINHA VERDE", "40.512.337/0006-07"], ["LEM - LINHA VERDE", "40.512.337/0001-00"], ["BARREIRAS - LINHA VERDE", "40.512.337/0002-83"], ["FORMOSA RO RIO PRETO - LINHA VERDE", "40.512.337/0007-98"], ["BOM JESUS - LINHA VERDE", "40.512.337/0003-64"], ["URUÇUI - LINHA VERDE", "40.512.337/0008-79"], ["BAIXA GRANDE DO RIBEIRO - LINHA VERDE", "40.512.337/0009-50"], ["AGROSUL LEM LINHA AMARELA", "40.512.337/0010-93"], ["AGROSUL BOM JESUS LINHA AMARELA", "40.512.337/0014-17"], ["AGROSUL CORRENTINA LINHA AMARELA", "40.512.337/0011-74"], ["AGROSUL SÃO DESIDÉRIO LINHA AMARELA", "40.512.337/0012-55"], ["AGROSUL FORMOSA LINHA AMARELA", "40.512.337/0013-36"], ["TERESINA LINHA AMARELA", "40.512.337/0016-89"]], "prod": {"TRATOR": ["TR JARDIM", "TR 3", "TR 5", "CARRO", "TR 6", "TR 7", "TR 8", "TR 9", "TR CASE", "TR VALTRA", "TR NEW HOLLAND", "TR MASSEY", "TR FENDT", "GATTOR", "OUTROS"], "COLHEITADEIRA": ["CA S5", "CA S", "CA S7", "CA X9", "CA STS", "CA VALTRA", "CA CASE", "CA NEW HOLAND", "CA FENDT", "CA MASSEY", "CA CLAAS", "OUTROS"], "PLATAFORMA": ["PC F", "PC FD", "PC HD", "PC RDF", "PC MILHO", "PC VALTRA", "PC CASE", "PC NEW HOLLAND", "PC MASSEY", "PC FENDT", "PC CLAAS", "OUTROS"], "PLANTADEIRA": ["PL 1100", "PL 2100", "PL 3100", "PL DB", "PL CASE", "PL VALTRA", "PL MACANUCA", "PL JUMIL", "PL STARA", "PL HORSCH", "OUTROS"], "COTTON": ["CP C6", "CP C7", "COTTON", "OUTROS"], "PULVERIZADOR": ["PV M4000", "PV 4730", "PV 4630", "PV 400R", "DN 4000", "DN", "PV PLA", "PV CASE", "PV VALTRA", "PV NEW HOLLAND", "PV FENDT", "PV 230M", "OUTROS"], "IMPLEMENTO": ["IMPLEMENTOS", "OUTROS"], "LINHA AMARELA": ["MOTONIVELADORA", "PÁ CARREGADEIRA", "RETROESCAVADEIRA", "TRATOR DE ESTEIRA", "ESCAVADEIRA", "OUTROS"], "DIVERSOS": ["VAZIO", "LIXO", "TELEHANDLER", "UNIDADE DE COTTON", "DESEMBARQUE / MUNCK", "PEÇAS", "CARRO"]}, "mod": {"TRATOR": ["TR JARDIM", "GATTOR", "TR 3036EN", "TR RELIQUIA", "TR 5060E", "TR 5070E", "TR 5078E", "TR 5080E", "TR 5080EN", "TR 5090E", "TR 6100J", "TR 6115J", "TR 6125J", "TR 6135J", "TR 6145J", "TR 6150J", "TR 6150M", "TR 6165J", "TR 6170J", "TR 6170M", "TR 6190J", "TR 6190M", "TR 6210J", "TR 6210M", "TR 7200J", "TR 7210J", "TR 7215J", "TR 7225J", "TR 7230M", "TR 7715", "TR 7815", "TR 8250R", "TR 8270R", "TR 8295R", "TR 8320R", "TR 8335R", "TR 8345R", "TR 8370R", "TR 8400R", "TR 8410R", "TR 9440", "TR 9490", "TR 9540", "TR 9590", "TR 9620", "TR 9640", "TR 9RX", "TR CASE", "TR VALTRA", "TR MASSEY", "TR NEW HOLLAND", "TR FENDT", "COLHEITADEIRA", "CA 9650", "CA 9670", "CA 9750", "CA 9770", "CA S400", "CA S440", "CA S500", "CA S550", "CA S660", "CA S670", "CA S680", "CA S690", "CA S760", "CA S770", "CA S780", "CA S790", "CA S7 700", "CA S7 800", "CA S7 900", "CA X9", "CA CASE", "CA VALTRA", "CA FENDT", "CA IDEAL", "CA CLAAS", "CA NEW HOLLAND", "PLATAFORMA", "PC 0625", "PC 0630", "PC 0635", "PC 635", "PC 640", "PC 645", "PC 730FD", "PC 735FD", "PC 740FD", "PC 745FD", "PC RDF30", "PC RDF35", "PC RDF40", "PC RDF45", "PC HD50", "PLATAFORMA DE MILHO", "PC  CASE", "PC NEW HOLLAND", "PC MASSEY", "PC FENDT", "PC VALTRA", "PC CLAAS", "PLANTADEIRA", "PL 1109", "PL 1113", "PL 1213", "PL 2115", "PL 2117", "PL 2122", "PL 2126", "PL 2130", "PL 2134", "PL DB40", "PL DB50", "PL DB74", "PL DB90", "PL 3123", "PL 3127", "PL 3131", "LINHAS", "PL CASE", "PL VALTRA", "PL MACANUCA", "PL JUMIL", "PL STARA", "PL HORSCH", "COTTON", "CP 9986", "CP 9996", "CP 7660", "CP 7760", "CP C690", "CP C770", "PULVERIZADOR", "PV M4025", "PV M4030", "PV M4040", "PV 230", "PV PLA 125", "PV 400R", "PV 4630", "PV 4730", "DN 4040", "DN 400R", "DRY BOX", "PV MONTANA", "PV JACTO", "PV CASE", "PV VALTRA", "PV NEW HOLLAND", "PV FENDT", "IMPLEMENTO", "ATOMIZADOR", "ARADO", "CAÇAMBA", "CAIXA SEMEADORA", "CALCAREADEIRA", "CONJUNTO FRONTAL", "CARRETA AGRICOLA", "CARRETA PLATAFORMA", "CARRETA", "CARRETA GRANELEIRA", "COLHEDORA DE FORRAGEM", "CONCHA DIANTEIRA", "DISTRIBUIDOR", "DEBULHADOR", "DESCOMPACTADOR", "EMBUTIDORA", "EMPILHADOR DE PALLET", "EXTRATORA", "ESCARIFICADOR", "EXTESÃO DE CHASSI", "GUINCHO BIG BAG", "GARFO AGRICOLA", "GRADE ARADORA", "GRADE NIVELADORA", "KIT ALTINA", "KIT TRANSPORTABILIDADE", "LAMINA FRONTAL", "PA HRIDRÁULICA", "PAMPER", "PEFURADOR DE SOLO", "PLAINA", "PV DE SUCO", "PV ARRASTO", "ROÇADEIRA", "TANDEM", "TANQUE INOCULANTE", "TERRACIADOR", "TRICHA", "VAGÃO FORRAGEIRO", "OUTROS", "LINHA AMARELA", "PÁ CARREGADEIRA", "PÁ CARREGADEIRA 444G", "PÁ CARREGADEIRA 524P", "PÁ CARREGADEIRA 544P", "PÁ CARREGADEIRA 624P", "PÁ CARREGADEIRA 644P", "PÁ CARREGADEIRA 724P", "PÁ CARREGADEIRA 744P", "PÁ CARREGADEIRA 744K III", "PÁ CARREGADEIRA 824L", "PÁ CARREGADEIRA 824K II", "PÁ CARREGADEIRA 844P", "ESCAVADEIRA", "ESCAVADEIRA E215C EVO", "MOTONIVELADORA", "MOTONIVELADORA GR1803BR", "MOTONIVELADORA GR1905BR", "MOTONIVELADORA 673SL", "RETROESCAVADEIRA", "RETROESCAVADEIRA 580N", "RETROESCAVADEIRA 580N S2", "RETROESCAVADEIRA B80C", "RETROESCAVADEIRA B95C", "RETROESCAVADEIRA B110C", "TRATOR DE ESTEIRA", "TRATOR DE ESTEIRA 1150L", "TRATOR DE ESTEIRA 1650L", "TRATOR DE ESTEIRA 2050M", "VAZIO", "LIXO", "TELEHANDLER", "CARRO", "UNIDADE DE COTTON", "DESEMBARQUE / MUNCK", "PEÇAS", "TR 8230", "TR 8260R", "TR 8540", "PV 230M", "TR 5075", "TR 3041"], "COLHEITADEIRA": ["CA 9650", "CA 9670", "CA 9750", "CA 9770", "CA S400", "CA S440", "CA S500", "CA S550", "CA S660", "CA S670", "CA S680", "CA S690", "CA S760", "CA S770", "CA S780", "CA S790", "CA S7 700", "CA S7 800", "CA S7 900", "CA X9", "CA CASE", "CA VALTRA", "CA FENDT", "CA IDEAL", "CA CLAAS", "CA NEW HOLLAND", "OUTROS"], "PLATAFORMA": ["PC 0625", "PC 0630", "PC 0635", "PC 635", "PC 640", "PC 645", "PC 730FD", "PC 735FD", "PC 740FD", "PC 745FD", "PC RDF30", "PC RDF35", "PC RDF40", "PC RDF45", "PC HD50", "PC  CASE", "PC NEW HOLLAND", "PC MASSEY", "PC FENDT", "PC VALTRA", "PC CLAAS", "OUTROS"], "PLANTADEIRA": ["PL 1109", "PL 1113", "PL 1213", "PL 2115", "PL 2117", "PL 2122", "PL 2126", "PL 2130", "PL 2134", "PL DB40", "PL DB50", "PL DB74", "PL DB90", "PL 3123", "PL 3127", "PL 3131", "PL CASE", "PL VALTRA", "PL MACANUCA", "PL JUMIL", "PL STARA", "PL HORSCH", "OUTROS"], "COTTON": ["CP 9986", "CP 9996", "CP 7660", "CP 7760", "CP C690", "CP C770", "OUTROS"], "PULVERIZADOR": ["PV M4025", "PV M4030", "PV M4040", "PV 230", "PV PLA 125", "PV 400R", "PV 4630", "PV 4730", "DN 4040", "DN 400R", "DRY BOX", "PV MONTANA", "PV JACTO", "PV CASE", "PV VALTRA", "PV NEW HOLLAND", "PV FENDT", "OUTROS"], "IMPLEMENTO": ["ATOMIZADOR", "ARADO", "CAÇAMBA", "CAIXA SEMEADORA", "CALCAREADEIRA", "CONJUNTO FRONTAL", "CARRETA AGRICOLA", "CARRETA PLATAFORMA", "CARRETA", "CARRETA GRANELEIRA", "COLHEDORA DE FORRAGEM", "CONCHA DIANTEIRA", "DISTRIBUIDOR", "DEBULHADOR", "DESCOMPACTADOR", "EMBUTIDORA", "EMPILHADOR DE PALLET", "EXTRATORA", "ESCARIFICADOR", "EXTESÃO DE CHASSI", "GUINCHO BIG BAG", "GARFO AGRICOLA", "GRADE ARADORA", "GRADE NIVELADORA", "KIT ALTINA", "LAMINA FRONTAL", "PA HRIDRÁULICA", "PAMPER", "PEFURADOR DE SOLO", "PLAINA", "PULVERIZADOR", "PV DE SUCO", "PV ARRASTO", "ROÇADEIRA", "TANDEM", "TANQUE INOCULANTE", "TERRACIADOR", "TRICHA", "VAGÃO FORRAGEIRO", "OUTROS"]}};
+  const FAM_CAT = { CA: 'COLHEITADEIRA', TR: 'TRATOR', PC: 'PLATAFORMA', PL: 'PLANTADEIRA', DB: 'PLANTADEIRA', CP: 'COTTON', PV: 'PULVERIZADOR', DN: 'PULVERIZADOR', IMP: 'IMPLEMENTO', JDC: 'LINHA AMARELA' };
+  const famOf = (c) => (c ? (FAM_CAT[c] || 'DIVERSOS') : '');
+  const DB_LIST = (BASE.mod.PLANTADEIRA || []).filter((m) => /^PL DB\d/.test(m));
+  const prodsOf = (c) => (c === 'DB' ? DB_LIST : BASE.prod[famOf(c)] || []);
+  const modsOf = (c) => (c === 'DB' ? DB_LIST : BASE.mod[famOf(c)] || []);
+  const inList = (v, list) => !v || !list.length || list.some((x) => x.toLowerCase() === v.toLowerCase());
+  const cnpjOf = (loja) => { const x = BASE.pag.find((p) => p[0] === loja); return x ? x[1] : ''; };
+  const VEICS = ['MUNCK', 'BITRUCK', 'PRANCHA P2', 'PRANCHA P3', 'PRANCHA P4', 'CARRETA DE TREINAMENTO', 'BAÚ PIAUÍ', 'BAÚ BAHIA'];
+  const VEIC_PLATE = { 'RDR-3J65': 'BAÚ PIAUÍ', 'PKS-9468': 'BAÚ BAHIA', 'QTV-3A06/TREINAMENTO': 'CARRETA DE TREINAMENTO', 'QTV-3A06/PRANCHA P3': 'PRANCHA P3', 'RPK-3J04': 'PRANCHA P4', 'THH-4D83': 'BITRUCK', 'THC-8H45': 'BITRUCK', 'SKC-5B16': 'MUNCK', 'RPM-3C77': 'MUNCK' };
   const LANC_F = [['', 'Todos'], ['pendente', 'Pendentes'], ['conferido', 'Conferidos'], ['lancado', 'Lançados'], ['editado', 'Editados após lançamento']];
   const lancOf = (r) => r.lancStatus || '';
   const lancTxt = (r) => { const d = r.lancAt ? new Date(r.lancAt) : null; const dt = d ? (('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2)) : ''; return (r.lancStatus === 'lancado' ? 'Lançado na planilha' : 'Conferido') + (r.lancBy ? ' por ' + r.lancBy : '') + (dt ? ' em ' + dt : ''); };
@@ -723,6 +787,9 @@ button.pill { cursor: pointer; }
       if (f.driver && r.driverName !== f.driver) return false;
       if (f.plate && r.plate !== f.plate) return false;
       if (f.dept && r.dept !== f.dept) return false;
+      if (f.tipoEnt && r.tipoEnt !== f.tipoEnt) return false;
+      if (f.cat && r.categoria !== f.cat) return false;
+      if (f.compl && !needsCompl(r)) return false;
       if (f.noatt && (isOpen(r) || r.attachments.length)) return false;
       if (S.admin && f.lanc && !f.open) {
         if (isOpen(r)) return false;
@@ -731,7 +798,7 @@ button.pill { cursor: pointer; }
         if (f.lanc === 'editado' && !r.lancEdit) return false;
       }
       if (q) {
-        const hay = [r.plate, r.driverName, r.invoice, r.origin, r.destination, r.dept, r.model, r.chassis, r.obs1, r.obs2].join(' ').toLowerCase();
+        const hay = [r.numero, r.plate, r.driverName, r.invoice, r.origin, r.destination, r.dept, r.model, r.chassis, r.obs1, r.obs2].join(' ').toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -789,7 +856,7 @@ button.pill { cursor: pointer; }
     $('gate').hidden = true; $('app').hidden = false; $('nav').hidden = false; document.body.classList.add('side');
     $('role-pill').hidden = false; $('role-pill').textContent = S.admin ? 'Acesso geral' : 'Motorista'; $('logout').hidden = false;
     $('sub').textContent = S.admin ? 'Todos os motoristas e veículos' : S.profile.name;
-    renderNav();
+    renderNav(); renderGrupos();
     ['dash', 'form', 'history', 'report', 'admin'].forEach((t) => { $('tab-' + t).hidden = (t !== S.tab); });
     placeFilters(); renderFormOptions(); renderOpenTrips(); renderPending(); updateNet();
     if (S.tab === 'history') { updateFilterOptions(); renderHistory(); }
@@ -828,9 +895,9 @@ button.pill { cursor: pointer; }
     const drivers = uniq(S.lists.drivers.concat(recs.map((r) => r.driverName))).sort(byText);
     const plates = uniq(S.lists.plates.concat(recs.map((r) => r.plate)));
     const depts = uniq(S.lists.depts.concat(recs.map((r) => r.dept))).sort(byText);
-    const sig = JSON.stringify([drivers, plates, depts, S.f.driver, S.f.plate, S.f.dept]);
+    const sig = JSON.stringify([drivers, plates, depts, S.f.driver, S.f.plate, S.f.dept, S.f.tipoEnt, S.f.cat]);
     if (sig === S.optSig) return; S.optSig = sig;
-    fillSelect('f-driver', 'Todos', drivers, S.f.driver); fillSelect('f-plate', 'Todas', plates, S.f.plate); fillSelect('f-dept', 'Todos', depts, S.f.dept);
+    fillSelect('f-driver', 'Todos', drivers, S.f.driver); fillSelect('f-plate', 'Todas', plates, S.f.plate); fillSelect('f-dept', 'Todos', depts, S.f.dept); fillSelect('f-tipo', 'Todos', BASE.tipos, S.f.tipoEnt); fillSelect('f-cat', 'Todas', BASE.cats, S.f.cat);
   }
 
   /* ---------- formulário ---------- */
@@ -845,6 +912,29 @@ button.pill { cursor: pointer; }
     if (!S.admin && S.profile) { $('driver-fixed-name').textContent = S.profile.name; S.form.driver = S.profile.name; }
     if (S.admin) chipGroup('driver-chips', uniq(S.lists.drivers.concat(S.form.driver)), S.form.driver, 'driver', false);
     chipGroup('plate-chips', uniq(S.lists.plates.concat(S.form.plate)), S.form.plate, 'plate', true);
+    $('card-adm').hidden = !S.admin;
+    fillSelect('tipo-ent', 'Escolha o tipo', BASE.tipos, S.form.tipoEnt);
+    const linhaOf = (n) => (/AMARELA/i.test(n) ? 'Linha amarela' : 'Linha verde'), nomeLoja = (n) => n.replace(/\s*-?\s*LINHA (VERDE|AMARELA)\s*/i, '').trim();
+    $('pagador').innerHTML = '<option value="">Escolha a loja</option>' + ['Linha verde', 'Linha amarela'].map((g) => '<optgroup label="' + g + '">' + BASE.pag.map((x) => x[0]).filter((n) => linhaOf(n) === g).map((n) => '<option value="' + esc(n) + '"' + (n === S.form.pagador ? ' selected' : '') + '>' + esc(nomeLoja(n)) + '</option>').join('') + '</optgroup>').join('');
+    fillSelect('categoria', 'Escolha a categoria', BASE.cats, S.form.categoria);
+    const cat = S.form.categoria, withCur = (list, cur) => (cur && !list.some((x) => x.toLowerCase() === cur.toLowerCase()) ? [cur].concat(list) : list);
+    // sem categoria (o motorista não escolhe), a família vem do produto
+    const famProd = (p) => Object.keys(BASE.prod).find((f) => BASE.prod[f].some((x) => x.toLowerCase() === String(p || '').toLowerCase())) || '';
+    const fam = cat ? famOf(cat) : famProd(S.form.produto);
+    const pl = cat ? prodsOf(cat) : [], ml = cat ? modsOf(cat) : (BASE.mod[fam] || []);
+    if (cat) fillSelect('produto', 'Escolha o produto', withCur(pl, S.form.produto), S.form.produto);
+    else {
+      const nomeFam = (f) => f.charAt(0) + f.slice(1).toLowerCase();
+      $('produto').innerHTML = '<option value="">Escolha o produto</option>' + Object.keys(BASE.prod).map((f) => '<optgroup label="' + esc(nomeFam(f)) + '">' + BASE.prod[f].map((p) => '<option value="' + esc(p) + '"' + (p === S.form.produto ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</optgroup>').join('');
+    }
+    // modelos que combinam com o produto escolhido vêm primeiro; o resto da lista continua disponível
+    const tok = (S.form.produto || '').split(' ').slice(1).join(' ').replace(/\d{2}$/, ''), mm = tok ? ml.filter((m) => m.split(' ').slice(1).join(' ').startsWith(tok)) : [];
+    const mlist = mm.length && mm.length < ml.length ? mm.concat(ml.filter((m) => mm.indexOf(m) < 0)) : ml;
+    const noProd = !cat && !S.form.produto;
+    $('model').hidden = !(ml.length || noProd); $('model-txt').hidden = !!(ml.length || noProd);
+    fillSelect('model', noProd ? 'Escolha o produto antes' : 'Escolha o modelo', withCur(mlist, S.form.modelo), S.form.modelo);
+    if (!ml.length) $('model-txt').value = S.form.modelo || $('model-txt').value;
+    fillSelect('tipo-veic', 'Escolha o tipo de veículo', VEICS.concat(S.form.tipoVeic && VEICS.indexOf(S.form.tipoVeic) < 0 ? [S.form.tipoVeic] : []), S.form.tipoVeic);
     chipGroup('dept-chips', uniq(S.lists.depts.concat(S.form.dept)), S.form.dept, 'dept', false);
     $('origin-list').innerHTML = uniq(recs.map((r) => r.origin)).slice(0, 40).map((v) => '<option value="' + esc(v) + '">').join('');
     $('dest-list').innerHTML = uniq(recs.map((r) => r.destination)).slice(0, 40).map((v) => '<option value="' + esc(v) + '">').join('');
@@ -891,25 +981,39 @@ button.pill { cursor: pointer; }
     $('edit-banner-text').textContent = open ? 'Continuando viagem em andamento' : 'Editando registro';
     $('form-title').textContent = status ? (open ? 'Continuar viagem' : 'Editando registro') : '1. Quem, qual veículo e quando';
   }
+  function syncNotas() {
+    const ok = (S.form.notas || []).filter((x) => String(x.n || '').trim());
+    $('invoice').value = ok.map((x) => String(x.n).trim()).join(' / ');
+    const tot = ok.reduce((a, x) => a + (parseFloat(x.v) || 0), 0); $('valor-nf').value = ok.length ? String(Math.round(tot * 100) / 100) : '';
+    $('notas-total').textContent = ok.length > 1 ? 'Total das notas: R$ ' + (Math.round(tot * 100) / 100).toFixed(2).replace('.', ',') : '';
+  }
+  function renderNotas() {
+    const nt = S.form.notas && S.form.notas.length ? S.form.notas : (S.form.notas = [{ n: '', v: '' }]);
+    $('notas').innerHTML = nt.map((x, i) => '<div style="display:flex;gap:6px"><input class="field nf-n" type="text" inputmode="numeric" placeholder="Nº da nota" autocomplete="off" data-i="' + i + '" value="' + esc(x.n) + '" style="flex:1.2;min-width:0"><input class="field nf-v" type="number" inputmode="decimal" step="0.01" min="0" placeholder="Valor R$ *" autocomplete="off" data-i="' + i + '" value="' + esc(x.v) + '" style="flex:1;min-width:0">' + (nt.length > 1 ? '<button type="button" class="btn soft mini" style="height:48px" data-act="nota-del" data-i="' + i + '" aria-label="Remover nota">✕</button>' : '') + '</div>').join('');
+    syncNotas();
+  }
+  document.addEventListener('input', (ev) => { const t = ev.target; if (!t.classList || !(t.classList.contains('nf-n') || t.classList.contains('nf-v'))) return; const i = +t.dataset.i; S.form.notas[i][t.classList.contains('nf-n') ? 'n' : 'v'] = t.value; syncNotas(); });
   function resetForm(nextKm) {
     const t = todayISO();
     discardFresh(); S.att = []; S.attRemoved = [];
-    S.editing = null; S.form.plate = ''; S.form.dept = ''; if (S.admin) S.form.driver = '';
+    S.editing = null; S.form.plate = ''; S.form.dept = ''; S.form.tipoEnt = ''; S.form.pagador = ''; S.form.categoria = ''; S.form.produto = ''; S.form.modelo = ''; S.form.tipoVeic = ''; $('model-txt').value = ''; if (S.admin) S.form.driver = '';
     $('embark-date').value = t; $('trip-date').value = t;
-    ['invoice', 'munck-start', 'munck-end', 'munck-total', 'origin', 'destination', 'km-end', 'model', 'chassis', 'obs1', 'obs2'].forEach((id) => { $(id).value = ''; });
+    S.form.notas = [{ n: '', v: '' }]; renderNotas();
+    ['numero-in', 'destinatario', 'valor-nf', 'invoice', 'munck-start', 'munck-end', 'munck-total', 'origin', 'destination', 'km-end', 'model', 'chassis', 'obs1', 'obs2'].forEach((id) => { $(id).value = ''; });
     $('km-start').value = nextKm != null ? nextKm : ''; S.kmAuto = false;
     $('edit-banner').hidden = true; setFormMode('');
     S.queuedId = null; S.reuseId = null;
     calcKm(); $('km-hint').textContent = ''; renderFormOptions(); renderOpenTrips(); renderPending(); renderAtt();
   }
   function fillForm(rec, atts) {
-    S.form.plate = rec.plate || ''; S.form.dept = rec.dept || ''; S.form.driver = rec.driverName || '';
+    S.form.plate = rec.plate || ''; S.form.dept = rec.dept || ''; S.form.tipoEnt = rec.tipoEnt || ''; S.form.pagador = rec.pagador || ''; S.form.categoria = rec.categoria || '';
+    $('numero-in').value = rec.numero || ''; $('destinatario').value = rec.destinatario || ''; S.form.produto = rec.produto || ''; S.form.modelo = rec.model || ''; $('model-txt').value = rec.model || ''; $('valor-nf').value = rec.valorNf != null && rec.valorNf !== '' ? rec.valorNf : ''; S.form.tipoVeic = rec.tipoVeic || ''; S.form.driver = rec.driverName || '';
     $('embark-date').value = rec.embarkDate || rec.date || ''; $('trip-date').value = rec.date || '';
-    $('invoice').value = rec.invoice || ''; $('munck-start').value = rec.munckStart || ''; $('munck-end').value = rec.munckEnd || ''; $('munck-total').value = rec.munckTotal || '';
+    S.form.notas = (rec.notas && rec.notas.length) ? rec.notas.map((x) => ({ n: x.n, v: x.v })) : [{ n: rec.invoice || '', v: rec.valorNf != null ? rec.valorNf : '' }]; renderNotas(); $('invoice').value = rec.invoice || ''; $('munck-start').value = rec.munckStart || ''; $('munck-end').value = rec.munckEnd || ''; $('munck-total').value = rec.munckTotal || '';
     $('origin').value = rec.origin || ''; $('destination').value = rec.destination || '';
     $('km-start').value = rec.kmStart != null && rec.kmStart !== '' ? rec.kmStart : ''; $('km-end').value = rec.kmEnd != null && rec.kmEnd !== '' ? rec.kmEnd : '';
-    $('model').value = rec.model || ''; $('chassis').value = rec.chassis || ''; $('obs1').value = rec.obs1 || ''; $('obs2').value = rec.obs2 || '';
-    S.kmAuto = false; calcKm();
+    $('chassis').value = rec.chassis || ''; $('obs1').value = rec.obs1 || ''; $('obs2').value = rec.obs2 || '';
+    S.kmAuto = false; calcKm(); renderFormOptions();
     S.att = atts; S.attRemoved = []; renderAtt();
   }
   function editRecord(id) {
@@ -927,6 +1031,8 @@ button.pill { cursor: pointer; }
     const driverName = S.admin ? S.form.driver : S.profile.name;
     if (!driverName) return toast('Escolha o motorista.', 'error');
     if (!S.form.plate) return toast('Escolha a placa.', 'error');
+    const nt = S.form.notas || []; for (let i = 0; i < nt.length; i++) { const n = String(nt[i].n || '').trim(), v = parseFloat(nt[i].v); if (n && !(v > 0)) { toast('Informe o valor da nota ' + n + '.', 'error'); const el = document.querySelectorAll('#notas .nf-v')[i]; if (el) el.focus(); return; } if (!n && v > 0) { toast('Informe o número da nota de R$ ' + nt[i].v + '.', 'error'); const el = document.querySelectorAll('#notas .nf-n')[i]; if (el) el.focus(); return; } }
+    
     if (!S.form.dept) return toast('Escolha o departamento.', 'error');
     if (S.attBusy > 0) return toast('Aguarde o envio dos anexos terminar.', 'info');
     if (draft) { if (!$('trip-date').value) return toast('Preencha a data.', 'error'); }
@@ -935,21 +1041,23 @@ button.pill { cursor: pointer; }
     if (kmDriven < 0) { toast('Corrija o KM de chegada antes de salvar.', 'error'); $('km-end').focus(); return; }
     const nv = (id) => { const x = parseFloat($(id).value); return isNaN(x) ? '' : x; };
     const rec = {
-      id: S.editing || S.reuseId || newId(), driverName, plate: S.form.plate, dept: S.form.dept, embarkDate: $('embark-date').value || '', date: $('trip-date').value,
-      invoice: $('invoice').value.trim(), munckStart: $('munck-start').value, munckEnd: $('munck-end').value, munckTotal: $('munck-total').value.trim(),
+      id: S.editing || S.reuseId || newId(), driverName, plate: S.form.plate, dept: S.form.dept, tipoEnt: S.form.tipoEnt, pagador: S.form.pagador, categoria: S.form.categoria, produto: S.form.produto,  destinatario: $('destinatario').value.trim(), valorNf: nv('valor-nf'), tipoVeic: S.form.tipoVeic, embarkDate: $('embark-date').value || '', date: $('trip-date').value,
+      numero: S.admin && $('numero-in').value.trim() ? Number($('numero-in').value) : undefined,
+      notas: (S.form.notas || []).filter((x) => String(x.n || '').trim()).map((x) => ({ n: String(x.n).trim(), v: parseFloat(x.v) || 0 })), invoice: $('invoice').value.trim(), munckStart: $('munck-start').value, munckEnd: $('munck-end').value, munckTotal: $('munck-total').value.trim(),
       origin: $('origin').value.trim(), destination: $('destination').value.trim(),
       kmStart: nv('km-start'), kmEnd: nv('km-end'), kmDriven: draft ? '' : kmDriven,
-      model: $('model').value.trim(), chassis: $('chassis').value.trim().toUpperCase(), obs1: $('obs1').value.trim(), obs2: $('obs2').value.trim(),
+      model: !$('model').hidden ? S.form.modelo : $('model-txt').value.trim(), chassis: $('chassis').value.trim().toUpperCase(), obs1: $('obs1').value.trim(), obs2: $('obs2').value.trim(),
       status: draft ? 'andamento' : 'finalizado'
     };
     S.saving = true; $('submit-btn').disabled = true; $('draft-btn').disabled = true;
     try {
       if (!navigator.onLine) throw new Error('Sem conexão com a internet.');
       await uploadPending(S.att);
-      await api('saveTrip', S.token, Object.assign({}, rec, { attachments: S.att.map(attMin) }));
+      const saved = await api('saveTrip', S.token, Object.assign({}, rec, { attachments: S.att.map(attMin) }));
+      const nTxt = saved && saved.numero ? ' Coleta nº ' + saved.numero + '.' : '';
       if (S.queuedId) await queueRemove(S.queuedId);
       const wasEditing = !!S.editing, wasOpen = S.editStatus === 'andamento';
-      toast(draft ? 'Viagem salva em andamento. Quando chegar, toque em Continuar e finalize.' : wasOpen ? 'Viagem finalizada!' : wasEditing ? 'Alterações salvas!' : 'Diário de bordo salvo!');
+      toast(draft ? 'Viagem salva em andamento. Quando chegar, toque em Continuar e finalize.' : wasOpen ? 'Viagem finalizada!' : wasEditing ? 'Alterações salvas!' : 'Diário de bordo salvo!' + nTxt);
       S.att = []; S.attRemoved.forEach(dropStored); S.attRemoved = [];
       resetForm(draft ? null : rec.kmEnd);
       await refreshAll(true);
@@ -1034,8 +1142,8 @@ button.pill { cursor: pointer; }
       const fact = (l, v, cls) => '<div class="fc' + (cls ? ' ' + cls : '') + '"><span>' + l + '</span><b>' + v + '</b></div>';
       const dash = (v) => (v == null || v === '') ? '—' : esc(v);
       return '<article class="rec cp">' +
-        '<div class="rec-top"><div class="badges"><span class="tag-plate">' + esc(r.plate) + '</span>' +
-        (isOpen(r) ? '<span class="b open">Em andamento</span>' : '') + (S.admin && !isOpen(r) ? (r.lancStatus === 'lancado' ? '<span class="b ld">Lançado</span>' : r.lancStatus === 'conferido' ? '<span class="b lc">Conferido</span>' : r.lancEdit ? '<span class="b le">Editado após lançamento</span>' : '<span class="b open">Pendente</span>') : '') + (r.dept ? '<span class="b dept">' + esc(r.dept) + '</span>' : '') +
+        '<div class="rec-top"><div class="badges">' + (r.numero ? '<span class="b nm">Coleta nº ' + esc(r.numero) + '</span>' : '') + '<span class="tag-plate">' + esc(r.plate) + '</span>' +
+        (S.admin && needsCompl(r) ? '<span class="b open">Falta completar</span>' : '') + (r.tipoEnt ? '<span class="b tp">' + esc(r.tipoEnt) + '</span>' : '') + (isOpen(r) ? '<span class="b open">Em andamento</span>' : '') + (S.admin && !isOpen(r) ? (r.lancStatus === 'lancado' ? '<span class="b ld">Lançado</span>' : r.lancStatus === 'conferido' ? '<span class="b lc">Conferido</span>' : r.lancEdit ? '<span class="b le">Editado após lançamento</span>' : '<span class="b open">Pendente</span>') : '') + (r.dept ? '<span class="b dept">' + esc(r.dept) + '</span>' : '') +
         (r.attachments.length ? '<span class="b">📎 ' + r.attachments.length + '</span>' : '') + '</div>' +
         '<div class="date">' + esc(period) + '</div></div>' +
         '<div class="who2"><b>' + esc(r.driverName) + '</b></div>' +
@@ -1043,6 +1151,8 @@ button.pill { cursor: pointer; }
         '<div class="facts">' + fact('Saída', dash(r.kmStart)) + fact('Chegada', dash(r.kmEnd)) + fact('Total', isOpen(r) ? '—' : fmtKm(r.kmDriven) + ' km', 'tot') + fact('Nota', dash(r.invoice)) +
           fact('Munck', hasM ? esc(r.munckTotal || '00:00') : '—') + '</div>' +
         (hasM && (r.munckStart || r.munckEnd) ? '<div class="mk">Munck das ' + esc(r.munckStart || '--:--') + ' às ' + esc(r.munckEnd || '--:--') + '</div>' : '') +
+        (S.admin && !isOpen(r) && calcFrete(r) ? '<div class="mk">Frete: <b>' + brl(calcFrete(r).total) + '</b> • km ' + brl(calcFrete(r).kmCob) + ' • seguro ' + brl(calcFrete(r).seguro) + ' • Munck ' + brl(calcFrete(r).munck) + '</div>' : '') +
+        ((r.categoria || r.produto) ? '<div class="mk"><b>' + [r.categoria, r.produto].filter(Boolean).map(esc).join(' • ') + '</b>' + (r.destinatario ? ' → ' + esc(r.destinatario) : '') + (r.valorNf !== '' && r.valorNf != null ? ' • NF R$ ' + esc(String(r.valorNf).replace('.', ',')) : '') + '</div>' : '') +
         ((r.model || r.chassis) ? '<div class="mk">' + (r.model ? 'Modelo: ' + esc(r.model) : '') + (r.model && r.chassis ? ' • ' : '') + (r.chassis ? 'Chassi: ' + esc(r.chassis) : '') + '</div>' : '') +
         (obs ? '<div class="obs"><b>OBS:</b> ' + esc(obs) + '</div>' : '') +
         (r.attachments.length ? '<div class="atts">' + r.attachments.map(attLink).join('') + '</div>' : '') +
@@ -1081,9 +1191,35 @@ button.pill { cursor: pointer; }
     const p = recs.filter((r) => !lancOf(r)).length, c = recs.filter((r) => lancOf(r) === 'conferido').length, l = recs.filter((r) => lancOf(r) === 'lancado').length, e = recs.filter((r) => r.lancEdit && !lancOf(r)).length;
     return '<div class="card"><h2>Lançamento na planilha de controle</h2><div class="row3"><div class="stat"><span>Pendentes</span><b>' + p + '</b></div><div class="stat"><span>Conferidos</span><b>' + c + '</b></div><div class="stat"><span>Lançados</span><b>' + l + '</b></div></div>' + (e ? '<div class="warnbox" style="margin:10px 0 0">' + e + ' registro(s) editado(s) depois de lançado: confira de novo.</div>' : '') + '</div>';
   }
+  // checklist de conferência: o administrador precisa marcar tudo o que o motorista preencheu antes de conferir/lançar
+  function chkItems(r) {
+    const nf = (r.notas && r.notas.length) ? r.notas.map((x) => x.n + ' (' + brlPlain(x.v) + ')').join(', ') : (r.invoice ? r.invoice + (r.valorNf !== '' && r.valorNf != null ? ' (' + brlPlain(r.valorNf) + ')' : '') : 'sem nota fiscal');
+    return [
+      ['Placa e veículo', (r.plate || '—') + (r.tipoVeic ? ' • ' + r.tipoVeic : '')],
+      ['Departamento', r.dept || '—'],
+      ['KM (saída → chegada = total)', (r.kmStart !== '' && r.kmStart != null ? r.kmStart : '—') + ' → ' + (r.kmEnd !== '' && r.kmEnd != null ? r.kmEnd : '—') + ' = ' + (r.kmDriven !== '' && r.kmDriven != null ? r.kmDriven : '—') + ' km'],
+      ['Local de coleta → endereço de entrega', (r.origin || '—') + ' → ' + (r.destination || '—')],
+      ['Nota fiscal e valor', nf],
+      ['Produto e modelo', [r.produto, r.model].filter(Boolean).join(' • ') || '—']
+    ];
+  }
+  const brlPlain = (v) => 'R$ ' + (Number(v) || 0).toFixed(2).replace('.', ',');
+  function openChk(r, e) {
+    S.chk = { id: r.id, e };
+    $('chk-title').textContent = 'Conferir' + (r.numero ? ' coleta nº ' + r.numero : ' viagem') + ' • ' + (r.driverName || '');
+    $('chk-sub').textContent = 'Marque cada item depois de conferir com a nota e o hodômetro. Só dá para finalizar com todos marcados.';
+    $('chk-list').innerHTML = chkItems(r).map((it, i) => '<label style="display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--line);border-radius:12px"><input type="checkbox" class="chk-i" data-i="' + i + '" style="width:22px;height:22px;margin-top:2px"><span><b>' + esc(it[0]) + '</b><br><span class="hint" style="text-transform:none;letter-spacing:0">' + esc(it[1]) + '</span></span></label>').join('');
+    $('chk-ok').disabled = true; $('chk-modal').hidden = false;
+  }
+  document.addEventListener('change', (ev) => { if (ev.target.classList && ev.target.classList.contains('chk-i')) $('chk-ok').disabled = !!document.querySelector('.chk-i:not(:checked)'); });
   async function setLanc(id, e) {
     const r = findRec(id); if (!r) return;
     const novo = lancOf(r) === e ? '' : e; // tocar no estado atual volta para Pendente
+    if (novo && (!lancOf(r) || r.lancEdit) && !(S.chk && S.chk.ok === id)) {
+      if (needsCompl(r)) return toast('Complete tipo de entrega, pagador e categoria antes de conferir.', 'error');
+      return openChk(r, e);
+    }
+    S.chk = null;
     try {
       const x = await api('setLancamento', S.token, id, novo);
       r.lancStatus = x.lancStatus; r.lancBy = x.lancBy; r.lancAt = x.lancAt; r.lancEdit = x.lancEdit; render();
@@ -1120,18 +1256,21 @@ button.pill { cursor: pointer; }
     const pend = fin.filter((r) => !lancOf(r)), edited = fin.filter((r) => r.lancEdit && !lancOf(r));
     const cnt = (n, cls, ttl, desc, act, extra) => '<button type="button" class="' + (n ? cls : 'ok') + '" data-act="dash-attn" data-k="' + act + '"><span class="n">' + n + '</span><span><span class="t">' + ttl + '</span><br><span class="d">' + desc + '</span></span><span class="go">›</span></button>';
     const lancAll = fin.filter((r) => lancOf(r) === 'lancado');
+    const falta = fin.filter(needsCompl);
     const rows = [
+      cnt(falta.length, 'warn', 'Aguardando complemento', 'Viagens sem tipo de entrega, pagador ou categoria', 'compl'),
       cnt(pend.length, 'warn', 'Pendentes de lançamento', 'Finalizadas que ainda não foram lançadas na planilha', 'pendente'),
       cnt(lancAll.length, 'ok', 'Lançadas na planilha', 'Já lançadas na planilha de controle', 'lancado')
     ];
-    const allZero = !pend.length;
+    const allZero = !pend.length && !falta.length;
     const l = per.filter((r) => lancOf(r) === 'lancado').length, c = per.filter((r) => lancOf(r) === 'conferido').length, p = per.length - l - c;
     const pct = (n) => per.length ? (n / per.length * 100).toFixed(1) : 0;
     const wk0 = mondayOf(t), weeks = [];
     for (let i = 7; i >= 0; i--) { const s0 = addDays(wk0, -7 * i), e0 = addDays(s0, 6); const rs = fin.filter((r) => r.date >= s0 && r.date <= e0); weeks.push({ s0, i, n: rs.length, km: rs.reduce((a, r) => a + (Number(r.kmDriven) || 0), 0) }); }
     const wmax = Math.max(...weeks.map((w) => w.n), 1);
     $('dash-body').innerHTML =
-      '<div class="kpis"><div class="stat"><span>Viagens</span><b>' + tt.trips + '</b></div><div class="stat"><span>KM</span><b>' + fmtKm(tt.km) + '</b></div><div class="stat"><span>Munck</span><b>' + hhmm(tt.mins) + '</b></div><div class="stat"><span>Veículos</span><b>' + uniq(per.map((r) => r.plate)).length + '</b></div></div>' +
+      '<div class="kpis"><div class="stat"><span>Frete a cobrar</span><b>' + brl(per.reduce((a, r) => a + ((calcFrete(r) || {}).total || 0), 0)) + '</b></div><div class="stat"><span>Viagens</span><b>' + tt.trips + '</b></div><div class="stat"><span>KM</span><b>' + fmtKm(tt.km) + '</b></div><div class="stat"><span>Munck</span><b>' + hhmm(tt.mins) + '</b></div><div class="stat"><span>Veículos</span><b>' + uniq(per.map((r) => r.plate)).length + '</b></div></div>' +
+      rkHTML('Por tipo de entrega', 'tipoEnt', dashGroups(per, (r) => r.tipoEnt), 8) + rkHTML('Por categoria', 'cat', dashGroups(per, (r) => r.categoria), 8) +
       '<div class="card"><h2><span>Lançamento</span></h2><div class="attn">' + (allZero ? '<div class="allok">Tudo em dia ✓</div>' : '') + rows.join('') + '</div></div>' +
       '<div class="card"><h2><span>Lançamento na planilha</span><span class="hint">' + per.length + ' no período</span></h2>' +
         (per.length ? '<div class="sbar"><i class="l" style="width:' + pct(l) + '%"></i><i class="c" style="width:' + pct(c) + '%"></i><i class="p" style="width:' + pct(p) + '%"></i></div><div class="legend"><span class="l">Lançadas ' + l + '</span><span class="c">Conferidas ' + c + '</span><span>Pendentes ' + p + '</span></div>' : '<p class="note" style="margin:0">Sem viagens finalizadas neste período.</p>') + '</div>' +
@@ -1142,13 +1281,14 @@ button.pill { cursor: pointer; }
   }
   function dashGo(kind, v) {
     S.f = { period: 'all', from: '', to: '', driver: '', plate: '', dept: '', q: S.dp.q, open: false, lanc: '' };
-    if (kind === 'plate') S.f.plate = v; if (kind === 'driver') S.f.driver = v; if (kind === 'dept') S.f.dept = v;
+    if (kind === 'plate') S.f.plate = v; if (kind === 'driver') S.f.driver = v; if (kind === 'dept') S.f.dept = v; if (kind === 'tipoEnt') S.f.tipoEnt = v; if (kind === 'cat') S.f.cat = v;
     if (S.dp.period !== 'all') { const t = todayISO(), n = { '7d': 6, '30d': 29, '90d': 89 }[S.dp.period]; if (n) { S.f.period = 'custom'; S.f.from = addDays(t, -n); S.f.to = t; } else if (S.dp.period === 'month') { S.f.period = 'month'; } }
     $('f-q').value = S.f.q; $('f-from').value = S.f.from; $('f-to').value = S.f.to; S.optSig = ''; setTab('history');
   }
   function dashAttn(k) {
     S.f = { period: 'all', from: '', to: '', driver: '', plate: '', dept: '', q: '', open: false, lanc: '' };
     if (k === 'pendente') S.f.lanc = 'pendente'; else if (k === 'lancado') S.f.lanc = 'lancado'; else if (k === 'aberta' || k === 'aberta-velha') S.f.open = true;
+    else if (k === 'compl') S.f.compl = true;
     else if (k === 'sem-anexo') { S.f.noatt = true; S.f.period = 'custom'; const t = todayISO(), n = { '7d': 6, '30d': 29, '90d': 89 }[S.dp.period]; if (n) { S.f.from = addDays(t, -n); S.f.to = t; } else if (S.dp.period === 'month') S.f.period = 'month'; else S.f.period = 'all'; }
     $('f-q').value = ''; $('f-from').value = ''; $('f-to').value = ''; S.optSig = ''; setTab('history');
   }
@@ -1161,22 +1301,46 @@ button.pill { cursor: pointer; }
       (recs.length ? (S.admin ? barsHTML('Por motorista', groupBy(recs, (r) => r.driverName)) : '') + barsHTML('Por placa', groupBy(recs, (r) => r.plate)) + barsHTML('Por departamento', groupBy(recs, (r) => r.dept))
         : '<div class="empty"><b>Sem dados neste filtro</b>Ajuste o período ou os filtros acima.</div>') +
       '<div class="card"><h2>Exportar e compartilhar</h2>' +
-      '<button type="button" class="export csv" data-act="csv"><span><b>Planilha Excel (.CSV)</b><small>Registros do filtro atual, colunas da ficha</small></span><span class="b" style="background:rgba(255,255,255,.18);color:inherit">CSV</span></button>' +
-      '<button type="button" class="export wa" data-act="wa-summary"><span><b>Resumo para WhatsApp</b><small>Texto pronto para colar no grupo</small></span><span class="b" style="background:rgba(255,255,255,.18);color:inherit">Enviar</span></button>' +
-      (S.admin ? '<button type="button" class="btn block" style="height:46px;font-size:13px" data-act="json">Salvar cópia de segurança (.JSON, todos os registros)</button>' : '') + '<button type="button" class="btn block" style="height:46px;font-size:13px;margin-top:10px" data-act="pin-open">Trocar meu PIN</button></div>';
+      '<button type="button" class="export csv" data-act="csv"><span><b>Planilha Excel</b><small>' + (S.admin ? 'Todas as colunas da planilha de controle, na mesma ordem, com os valores de frete' : 'Colunas da planilha de controle, na mesma ordem') + ', só viagens finalizadas, e depois os extras do diário</small></span><span class="b" style="background:rgba(255,255,255,.18);color:inherit">CSV</span></button>' +
+      '<button type="button" class="btn block" style="height:46px;font-size:13px;margin-top:10px" data-act="pin-open">Trocar meu PIN</button></div>';
   }
-  function saveFile(filename, text, type, okMsg) {
+  async function saveFile(filename, text, type, okMsg) {
+    // dentro do visualizador de artefatos o download normal é bloqueado: usa a permissão de download dele, se existir
+    try { const dl = window.claude && window.claude.use ? await window.claude.use('downloads') : null; if (dl) { await dl.save({ filename, data: text }); toast(okMsg); return; } } catch (e) { /* cai no download comum */ }
     const url = URL.createObjectURL(new Blob([text], { type }));
     const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000); toast(okMsg);
   }
+  // ===== TABELA DE COBRANÇA (aba BASE DE DADOS da planilha) =====
+  const TAB = { 'BAÚ': { ent: 5.5, corrido: true }, 'MUNCK': { ent: 9.5, corrido: true }, 'CARRETA TREINAMENTO': { ent: 11.31, corrido: true }, 'BITRUCK': { ent: 19, des: 7.59, ret: 8.8 }, 'PRANCHA P3': { ent: 19, des: 7.59, ret: 8.8 }, 'PRANCHA P4': { ent: 19, des: 7.59, ret: 8.8 } };
+  const HR_MUNCK = 350, PCT_SEGURO = 0.0006;
+  const tabKey = (v) => { v = String(v || '').toUpperCase(); return /^BA[ÚU]/.test(v) ? 'BAÚ' : /^CARRETA/.test(v) ? 'CARRETA TREINAMENTO' : v; };
+  const r2 = (n) => Math.round(n * 100) / 100;
+  function calcFrete(r) {
+    if (!S.admin) return null; // valores só para administradores
+    const t = TAB[tabKey(r.tipoVeic)]; if (!t) return null;
+    const km = Number(r.kmDriven) || 0, cat = String(r.categoria || '').toUpperCase(), carregado = !!r.produto && String(r.produto).toUpperCase() !== 'VAZIO';
+    let vkm = t.ent;
+    if (!t.corrido) { if (cat === 'DESLOCAMENTO') vkm = t.des; else if (cat === 'RETORNO') vkm = carregado ? t.ret : 0; }
+    const kmCob = r2(vkm * km), horas = r2(minsOf(r.munckTotal) / 60), nf = Number(r.valorNf) || 0;
+    const seguro = r2(nf * PCT_SEGURO), munck = r2(horas * HR_MUNCK), frete = kmCob;
+    return { vkm, kmCob, horas, vhr: HR_MUNCK, pct: PCT_SEGURO, frete, seguro, munck, total: r2(munck + seguro + frete) };
+  }
+  const brl = (n) => 'R$ ' + (Number(n) || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, '.');
+  const CTRL_HEAD = ['COLETA Nº', 'MOTORISTA', 'PLACA', 'LOCAL DE COLETA', 'TIPO DE ENTREGA', 'PAGADOR DO FRETE', 'DEPARTAMENTO', 'DATA DE COLETA', 'MÊS / ANO', 'DESTINATARIO', 'CATEGORIA', 'PRODUTO', 'MODELO', 'CHASSI', 'NF', 'VALOR NF', 'ENDEREÇO DE ENTREGA', 'KM SAIDA', 'KM CHEGADA', 'TOTAL KM', 'TIPO DE VEÍCULO'];
+  const VAL_HEAD = ['VALOR KM', 'KM COBRADO', 'TOTAL Hr MUNK', 'VALOR Hr MUNK', '%FRETE', 'VALOR FRETE', 'VALOR SEGURO 0,060%', 'MUNCK', 'VALOR TOTAL FRETE'];
   function exportCSV() {
-    const recs = filtered(); if (!recs.length) return toast('Não há registros para exportar.', 'error');
-    const head = ['PLACA', 'MOTORISTA', 'DEPARTAMENTO', 'DATA EMBARQUE', 'DATA', 'NOTA FISCAL', 'MUNCK INICIAL', 'MUNCK FINAL', 'MUNCK TOTAL', 'ORIGEM', 'DESTINO', 'KM SAIDA', 'KM CHEGADA', 'TOTAL KM', 'MODELO', 'CHASSI', 'OBS', 'ANEXOS', 'SITUAÇÃO'].concat(S.admin ? ['LANÇAMENTO', 'LANÇADO POR', 'LANÇADO EM'] : []);
+    const val = !!S.admin;
+    const recs = filtered().filter((r) => !isOpen(r)); if (!recs.length) return toast('Não há viagens finalizadas para exportar.', 'error');
+    // ordem fixa = planilha de controle (A a U, e V a AD só para administrador); extras do diário vêm depois
+    const head = CTRL_HEAD.concat(val ? VAL_HEAD : []);
     const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const num = (v) => String(v == null ? '' : v).replace('.', ',');
-    const rows = recs.map((r) => [r.plate, r.driverName, r.dept, fmtBR(r.embarkDate), fmtBR(r.date), r.invoice, r.munckStart, r.munckEnd, r.munckTotal, r.origin, r.destination, num(r.kmStart), num(r.kmEnd), num(r.kmDriven), r.model, r.chassis, [r.obs1, r.obs2].filter(Boolean).join(' | '), r.attachments.length, isOpen(r) ? 'Em andamento' : 'Finalizada'].concat(S.admin ? [isOpen(r) ? '' : r.lancStatus === 'lancado' ? 'Lançado' : r.lancStatus === 'conferido' ? 'Conferido' : 'Pendente', r.lancBy || '', r.lancAt ? new Date(r.lancAt).toLocaleString('pt-BR') : ''] : []).map(q).join(';'));
-    saveFile('diario-de-bordo_' + todayISO() + '.csv', '﻿' + [head.join(';')].concat(rows).join('\r\n'), 'text/csv;charset=utf-8', 'Planilha CSV baixada!');
+    const my = (d) => { const m = /^(\d{4})-(\d{2})/.exec(d || ''); return m ? m[2] + '/' + m[1] : ''; };
+    const rows = recs.map((r) => [r.numero, r.driverName, r.plate, r.origin, r.tipoEnt, cnpjOf(r.pagador) || r.pagador, r.dept, fmtBR(r.embarkDate), my(r.embarkDate), r.destinatario, r.categoria, r.produto, r.model, r.chassis, r.invoice, num(r.valorNf), r.destination, num(r.kmStart), num(r.kmEnd), num(r.kmDriven), r.tipoVeic]
+      .concat(val ? ((c) => c ? [c.vkm, c.kmCob, c.horas, c.vhr, c.pct, c.frete, c.seguro, c.munck, c.total].map(num) : ['', '', '', '', '', '', '', '', ''])(calcFrete(r)) : [])
+      .map(q).join(';'));
+    saveFile('planilha-diario-de-bordo_' + todayISO() + '.csv', '\ufeff' + [head.map(q).join(';')].concat(rows).join('\r\n'), 'text/csv;charset=utf-8', 'Planilha baixada!');
   }
   function exportJSON() {
     saveFile('backup-diario-de-bordo_' + todayISO() + '.json', JSON.stringify({ app: 'Diário de Bordo Frota', exportedAt: new Date().toISOString(), lists: S.lists, records: allRecords() }, null, 2), 'application/json', 'Cópia de segurança baixada!');
@@ -1546,9 +1710,12 @@ button.pill { cursor: pointer; }
     const act = el.dataset.act, d = el.dataset;
     switch (act) {
       case 'tab': setTab(d.tab); break;
+      case 'grupo': S.grupo = d.k || ''; try { localStorage.setItem('frota_grupo', S.grupo); } catch (e) { /* sem armazenamento */ } S.optSig = ''; render(); break;
       case 'period': S.f.period = d.p; S.optSig = ''; render(); break;
       case 'clear-filters': S.f = { period: 'all', from: '', to: '', driver: '', plate: '', dept: '', q: '', open: false, lanc: '' }; $('f-q').value = ''; $('f-from').value = ''; $('f-to').value = ''; S.optSig = ''; render(); break;
-      case 'pick': S.form[d.kind] = d.v; if (d.kind === 'plate') { S.kmAuto = S.kmAuto || !$('km-start').value; suggestKm(); } renderFormOptions(); break;
+      case 'pick': S.form[d.kind] = d.v; if (d.kind === 'plate' && VEIC_PLATE[d.v]) S.form.tipoVeic = VEIC_PLATE[d.v]; if (d.kind === 'plate') { S.kmAuto = S.kmAuto || !$('km-start').value; suggestKm(); } renderFormOptions(); break;
+      case 'nota-add': S.form.notas.push({ n: '', v: '' }); renderNotas(); break;
+      case 'nota-del': S.form.notas.splice(+d.i, 1); renderNotas(); break;
       case 'now-start': setNow('munck-start'); break;
       case 'now-end': setNow('munck-end'); break;
       case 'clear-form': resetForm(null); break;
@@ -1565,12 +1732,14 @@ button.pill { cursor: pointer; }
       case 'dash-attn': dashAttn(d.k); break;
       case 'dash-refresh': refreshAll(false); break;
       case 'lanc': setLanc(d.id, d.e); break;
+      case 'chk-close': $('chk-modal').hidden = true; S.chk = null; break;
+      case 'chk-ok': { const c = S.chk; $('chk-modal').hidden = true; if (c) { S.chk = { ok: c.id }; setLanc(c.id, c.e); } break; }
       case 'lanc-f': S.f.lanc = d.k || ''; render(); break;
       case 'only-open': S.f.open = !S.f.open; render(); break;
       case 'del': askDelete(d.id); break;
       case 'zap': waSingle(d.id); break;
       case 'more': S.limit += 60; renderHistory(); hydrateAtt(); break;
-      case 'csv': exportCSV(); break;
+      case 'csv': exportCSV('full'); break;
       case 'json': exportJSON(); break;
       case 'wa-summary': waSummary(); break;
       case 'wa-copy': {
@@ -1599,9 +1768,15 @@ button.pill { cursor: pointer; }
     }
   });
   document.addEventListener('change', (ev) => {
-    const map = { 'f-driver': 'driver', 'f-plate': 'plate', 'f-dept': 'dept', 'f-from': 'from', 'f-to': 'to' };
+    const map = { 'f-driver': 'driver', 'f-plate': 'plate', 'f-dept': 'dept', 'f-tipo': 'tipoEnt', 'f-cat': 'cat', 'f-from': 'from', 'f-to': 'to' };
     if (map[ev.target.id]) { S.f[map[ev.target.id]] = ev.target.value; S.optSig = ''; render(); }
     if (ev.target.id === 'lg-name') S.login.name = ev.target.value;
+    if (ev.target.id === 'tipo-ent') S.form.tipoEnt = ev.target.value;
+    if (ev.target.id === 'pagador') { S.form.pagador = ev.target.value; renderFormOptions(); }
+    if (ev.target.id === 'categoria') { S.form.categoria = ev.target.value; if (ev.target.value && prodsOf(ev.target.value).indexOf(S.form.produto) < 0) { S.form.produto = ''; S.form.modelo = ''; } renderFormOptions(); }
+    if (ev.target.id === 'produto') { S.form.produto = ev.target.value; renderFormOptions(); }
+    if (ev.target.id === 'model') S.form.modelo = ev.target.value;
+    if (ev.target.id === 'tipo-veic') S.form.tipoVeic = ev.target.value;
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { closeConfirm(); $('wa-modal').hidden = true; }
