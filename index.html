@@ -421,9 +421,10 @@ button.pill { cursor: pointer; }
       </div>
 
       <div class="card stack" id="card-carga">
-        <h2><span>Carga</span><span class="hint">produto e modelo: motorista</span></h2>
-        <div><label class="lbl" for="produto">Produto</label><select class="field" id="produto"></select></div>
-        <div><label class="lbl" for="model">Modelo</label><select class="field" id="model"></select><input class="field" type="text" id="model-txt" placeholder="Modelo (esta categoria não tem lista)" autocomplete="off" hidden></div>
+        <h2><span>Carga</span></h2>
+        <div><label class="lbl" for="produto">Produto *</label><select class="field" id="produto"></select></div>
+        <div><label class="lbl" for="model">Modelo *</label><select class="field" id="model"></select><input class="field" type="text" id="model-txt" placeholder="Modelo (esta categoria não tem lista)" autocomplete="off" hidden></div>
+        <div><label class="lbl" for="chassis">Chassi do equipamento *</label><input class="field" type="text" id="chassis" placeholder="Ex: 1BM6110J..." style="text-transform:uppercase" autocomplete="off"></div>
       </div>
 
       <div class="card stack" id="card-adm" hidden>
@@ -432,8 +433,6 @@ button.pill { cursor: pointer; }
         <div><label class="lbl" for="tipo-ent">Tipo de entrega</label><select class="field" id="tipo-ent"></select></div>
         <div><label class="lbl" for="pagador">Pagador do frete</label><select class="field" id="pagador"></select><span class="hint" id="pagador-cnpj"></span></div>
         <div><label class="lbl" for="categoria">Categoria</label><select class="field" id="categoria"></select></div>
-        <div><label class="lbl" for="destinatario">Destinatário</label><input class="field" type="text" id="destinatario" placeholder="Quem recebe" autocomplete="off"></div>
-        <div><label class="lbl" for="chassis">Chassi do equipamento</label><input class="field" type="text" id="chassis" placeholder="Ex: 1BM6110J..." style="text-transform:uppercase" autocomplete="off"></div>
       </div>
 
       <div class="card stack">
@@ -999,7 +998,7 @@ button.pill { cursor: pointer; }
     S.editing = null; S.form.plate = ''; S.form.dept = ''; S.form.tipoEnt = ''; S.form.pagador = ''; S.form.categoria = ''; S.form.produto = ''; S.form.modelo = ''; S.form.tipoVeic = ''; $('model-txt').value = ''; if (S.admin) S.form.driver = '';
     $('embark-date').value = t; $('trip-date').value = t;
     S.form.notas = [{ n: '', v: '' }]; renderNotas();
-    ['numero-in', 'destinatario', 'valor-nf', 'invoice', 'munck-start', 'munck-end', 'munck-total', 'origin', 'destination', 'km-end', 'model', 'chassis', 'obs1', 'obs2'].forEach((id) => { $(id).value = ''; });
+    ['numero-in', 'valor-nf', 'invoice', 'munck-start', 'munck-end', 'munck-total', 'origin', 'destination', 'km-end', 'model', 'chassis', 'obs1', 'obs2'].forEach((id) => { $(id).value = ''; });
     $('km-start').value = nextKm != null ? nextKm : ''; S.kmAuto = false;
     $('edit-banner').hidden = true; setFormMode('');
     S.queuedId = null; S.reuseId = null;
@@ -1007,7 +1006,7 @@ button.pill { cursor: pointer; }
   }
   function fillForm(rec, atts) {
     S.form.plate = rec.plate || ''; S.form.dept = rec.dept || ''; S.form.tipoEnt = rec.tipoEnt || ''; S.form.pagador = rec.pagador || ''; S.form.categoria = rec.categoria || '';
-    $('numero-in').value = rec.numero || ''; $('destinatario').value = rec.destinatario || ''; S.form.produto = rec.produto || ''; S.form.modelo = rec.model || ''; $('model-txt').value = rec.model || ''; $('valor-nf').value = rec.valorNf != null && rec.valorNf !== '' ? rec.valorNf : ''; S.form.tipoVeic = rec.tipoVeic || ''; S.form.driver = rec.driverName || '';
+    $('numero-in').value = rec.numero || ''; S.form.produto = rec.produto || ''; S.form.modelo = rec.model || ''; $('model-txt').value = rec.model || ''; $('valor-nf').value = rec.valorNf != null && rec.valorNf !== '' ? rec.valorNf : ''; S.form.tipoVeic = rec.tipoVeic || ''; S.form.driver = rec.driverName || '';
     $('embark-date').value = rec.embarkDate || rec.date || ''; $('trip-date').value = rec.date || '';
     S.form.notas = (rec.notas && rec.notas.length) ? rec.notas.map((x) => ({ n: x.n, v: x.v })) : [{ n: rec.invoice || '', v: rec.valorNf != null ? rec.valorNf : '' }]; renderNotas(); $('invoice').value = rec.invoice || ''; $('munck-start').value = rec.munckStart || ''; $('munck-end').value = rec.munckEnd || ''; $('munck-total').value = rec.munckTotal || '';
     $('origin').value = rec.origin || ''; $('destination').value = rec.destination || '';
@@ -1034,6 +1033,13 @@ button.pill { cursor: pointer; }
     const nt = S.form.notas || []; for (let i = 0; i < nt.length; i++) { const n = String(nt[i].n || '').trim(), v = parseFloat(nt[i].v); if (n && !(v > 0)) { toast('Informe o valor da nota ' + n + '.', 'error'); const el = document.querySelectorAll('#notas .nf-v')[i]; if (el) el.focus(); return; } if (!n && v > 0) { toast('Informe o número da nota de R$ ' + nt[i].v + '.', 'error'); const el = document.querySelectorAll('#notas .nf-n')[i]; if (el) el.focus(); return; } }
     
     if (!S.form.dept) return toast('Escolha o departamento.', 'error');
+    if (!draft) {
+      const vazio = String(S.form.produto || '').toUpperCase() === 'VAZIO', mod = !$('model').hidden ? S.form.modelo : $('model-txt').value.trim();
+      const falta = (msg, id) => { toast(msg, 'error'); const el = $(id); if (el && el.focus) el.focus(); return true; };
+      if (!S.form.produto) return falta('Escolha o produto.', 'produto');
+      if (!vazio && !mod) return falta('Escolha o modelo.', !$('model').hidden ? 'model' : 'model-txt');
+      if (!vazio && !$('chassis').value.trim()) return falta('Informe o chassi do equipamento.', 'chassis');
+    }
     if (S.attBusy > 0) return toast('Aguarde o envio dos anexos terminar.', 'info');
     if (draft) { if (!$('trip-date').value) return toast('Preencha a data.', 'error'); }
     else if (!$('trip-form').checkValidity()) { $('trip-form').reportValidity(); return; }
@@ -1041,7 +1047,7 @@ button.pill { cursor: pointer; }
     if (kmDriven < 0) { toast('Corrija o KM de chegada antes de salvar.', 'error'); $('km-end').focus(); return; }
     const nv = (id) => { const x = parseFloat($(id).value); return isNaN(x) ? '' : x; };
     const rec = {
-      id: S.editing || S.reuseId || newId(), driverName, plate: S.form.plate, dept: S.form.dept, tipoEnt: S.form.tipoEnt, pagador: S.form.pagador, categoria: S.form.categoria, produto: S.form.produto,  destinatario: $('destinatario').value.trim(), valorNf: nv('valor-nf'), tipoVeic: S.form.tipoVeic, embarkDate: $('embark-date').value || '', date: $('trip-date').value,
+      id: S.editing || S.reuseId || newId(), driverName, plate: S.form.plate, dept: S.form.dept, tipoEnt: S.form.tipoEnt, pagador: S.form.pagador, categoria: S.form.categoria, produto: S.form.produto,  valorNf: nv('valor-nf'), tipoVeic: S.form.tipoVeic, embarkDate: $('embark-date').value || '', date: $('trip-date').value,
       numero: S.admin && $('numero-in').value.trim() ? Number($('numero-in').value) : undefined,
       notas: (S.form.notas || []).filter((x) => String(x.n || '').trim()).map((x) => ({ n: String(x.n).trim(), v: parseFloat(x.v) || 0 })), invoice: $('invoice').value.trim(), munckStart: $('munck-start').value, munckEnd: $('munck-end').value, munckTotal: $('munck-total').value.trim(),
       origin: $('origin').value.trim(), destination: $('destination').value.trim(),
@@ -1152,7 +1158,7 @@ button.pill { cursor: pointer; }
           fact('Munck', hasM ? esc(r.munckTotal || '00:00') : '—') + '</div>' +
         (hasM && (r.munckStart || r.munckEnd) ? '<div class="mk">Munck das ' + esc(r.munckStart || '--:--') + ' às ' + esc(r.munckEnd || '--:--') + '</div>' : '') +
         (S.admin && !isOpen(r) && calcFrete(r) ? '<div class="mk">Frete: <b>' + brl(calcFrete(r).total) + '</b> • km ' + brl(calcFrete(r).kmCob) + ' • seguro ' + brl(calcFrete(r).seguro) + ' • Munck ' + brl(calcFrete(r).munck) + '</div>' : '') +
-        ((r.categoria || r.produto) ? '<div class="mk"><b>' + [r.categoria, r.produto].filter(Boolean).map(esc).join(' • ') + '</b>' + (r.destinatario ? ' → ' + esc(r.destinatario) : '') + (r.valorNf !== '' && r.valorNf != null ? ' • NF R$ ' + esc(String(r.valorNf).replace('.', ',')) : '') + '</div>' : '') +
+        ((r.categoria || r.produto) ? '<div class="mk"><b>' + [r.categoria, r.produto].filter(Boolean).map(esc).join(' • ') + '</b>' + '' + (r.valorNf !== '' && r.valorNf != null ? ' • NF R$ ' + esc(String(r.valorNf).replace('.', ',')) : '') + '</div>' : '') +
         ((r.model || r.chassis) ? '<div class="mk">' + (r.model ? 'Modelo: ' + esc(r.model) : '') + (r.model && r.chassis ? ' • ' : '') + (r.chassis ? 'Chassi: ' + esc(r.chassis) : '') + '</div>' : '') +
         (obs ? '<div class="obs"><b>OBS:</b> ' + esc(obs) + '</div>' : '') +
         (r.attachments.length ? '<div class="atts">' + r.attachments.map(attLink).join('') + '</div>' : '') +
@@ -1337,7 +1343,7 @@ button.pill { cursor: pointer; }
     const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const num = (v) => String(v == null ? '' : v).replace('.', ',');
     const my = (d) => { const m = /^(\d{4})-(\d{2})/.exec(d || ''); return m ? m[2] + '/' + m[1] : ''; };
-    const rows = recs.map((r) => [r.numero, r.driverName, r.plate, r.origin, r.tipoEnt, cnpjOf(r.pagador) || r.pagador, r.dept, fmtBR(r.embarkDate), my(r.embarkDate), r.destinatario, r.categoria, r.produto, r.model, r.chassis, r.invoice, num(r.valorNf), r.destination, num(r.kmStart), num(r.kmEnd), num(r.kmDriven), r.tipoVeic]
+    const rows = recs.map((r) => [r.numero, r.driverName, r.plate, r.origin, r.tipoEnt, cnpjOf(r.pagador) || r.pagador, r.dept, fmtBR(r.embarkDate), my(r.embarkDate), '', r.categoria, r.produto, r.model, r.chassis, r.invoice, num(r.valorNf), r.destination, num(r.kmStart), num(r.kmEnd), num(r.kmDriven), r.tipoVeic]
       .concat(val ? ((c) => c ? [c.vkm, c.kmCob, c.horas, c.vhr, c.pct, c.frete, c.seguro, c.munck, c.total].map(num) : ['', '', '', '', '', '', '', '', ''])(calcFrete(r)) : [])
       .map(q).join(';'));
     saveFile('planilha-diario-de-bordo_' + todayISO() + '.csv', '\ufeff' + [head.map(q).join(';')].concat(rows).join('\r\n'), 'text/csv;charset=utf-8', 'Planilha baixada!');
