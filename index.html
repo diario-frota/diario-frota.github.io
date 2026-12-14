@@ -429,13 +429,21 @@ button.pill { cursor: pointer; }
 
       <div class="card stack" id="card-adm" hidden>
         <h2><span>Complemento da administração</span><span class="hint">só administrador</span></h2>
+        <div style="padding:12px;border-radius:10px;background:var(--brand-soft);font-size:13px;line-height:1.5"><b>Atenção: o valor do frete depende do que for lançado.</b><br>
+          • <b>Categoria</b> (Entrega, Deslocamento ou Retorno): nos bitrucks e nas pranchas ela define o preço do km. Sem categoria, o app cobra como Entrega.<br>
+          • <b>KM de saída e de chegada</b>: o total rodado multiplica o valor do km.<br>
+          • <b>Placa</b>: define o tipo de veículo e a tarifa.<br>
+          • <b>Valor da nota fiscal</b>: gera o seguro (0,06%).<br>
+          • <b>Horas de Munck</b>: só nas placas RPM-3C77, SKC-5B16 e THH-4D83 (R$ 350 por hora).<br>
+          • <b>Produto VAZIO</b> no retorno: o retorno não é cobrado.<br>
+          Confira esses itens antes de marcar como Conferido.</div>
         <div><label class="lbl" for="numero-in">Coleta nº <span class="hint" style="text-transform:none;letter-spacing:0">(automático; digite um número que já existe para juntar esta viagem à mesma coleta)</span></label><input class="field" type="number" id="numero-in" inputmode="numeric" min="1" step="1" placeholder="Automático" autocomplete="off"></div>
         <div><label class="lbl" for="tipo-ent">Tipo de entrega</label><select class="field" id="tipo-ent"></select></div>
         <div><label class="lbl" for="pagador">Pagador do frete</label><select class="field" id="pagador"></select><span class="hint" id="pagador-cnpj"></span></div>
         <div><label class="lbl" for="categoria">Categoria</label><select class="field" id="categoria"></select></div>
       </div>
 
-      <div class="card stack">
+      <div class="card stack" id="card-munck">
         <h2><span>2. Operação Munck</span><span class="hint">HH:MM</span></h2>
         <div class="row2 keep">
           <div>
@@ -905,6 +913,7 @@ button.pill { cursor: pointer; }
       '<button type="button" class="chip' + (plate ? ' plate' : '') + '" data-act="pick" data-kind="' + kind + '" data-v="' + esc(v) + '" aria-pressed="' + (v === sel) + '">' + esc(v) + '</button>').join('')
       : '<span class="hint">Nenhum item cadastrado.</span>';
   }
+  const PLACAS_MUNCK = ['RPM-3C77', 'SKC-5B16', 'THH-4D83'];
   function renderFormOptions() {
     const recs = allRecords();
     $('driver-box').hidden = !S.admin; $('driver-fixed').hidden = S.admin;
@@ -912,6 +921,7 @@ button.pill { cursor: pointer; }
     if (S.admin) chipGroup('driver-chips', uniq(S.lists.drivers.concat(S.form.driver)), S.form.driver, 'driver', false);
     chipGroup('plate-chips', uniq(S.lists.plates.concat(S.form.plate)), S.form.plate, 'plate', true);
     $('card-adm').hidden = !S.admin;
+    { const tm = PLACAS_MUNCK.indexOf(S.form.plate) >= 0; $('card-munck').hidden = !tm; if (!tm) { $('munck-start').value = ''; $('munck-end').value = ''; $('munck-total').value = ''; } }
     fillSelect('tipo-ent', 'Escolha o tipo', BASE.tipos, S.form.tipoEnt);
     const linhaOf = (n) => (/AMARELA/i.test(n) ? 'Linha amarela' : 'Linha verde'), nomeLoja = (n) => n.replace(/\s*-?\s*LINHA (VERDE|AMARELA)\s*/i, '').trim();
     $('pagador').innerHTML = '<option value="">Escolha a loja</option>' + ['Linha verde', 'Linha amarela'].map((g) => '<optgroup label="' + g + '">' + BASE.pag.map((x) => x[0]).filter((n) => linhaOf(n) === g).map((n) => '<option value="' + esc(n) + '"' + (n === S.form.pagador ? ' selected' : '') + '>' + esc(nomeLoja(n)) + '</option>').join('') + '</optgroup>').join('');
