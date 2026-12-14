@@ -68,11 +68,12 @@ button { cursor: pointer; }
 
 /* Cabeçalho */
 header.top { position: sticky; top: 0; padding-top: env(safe-area-inset-top, 0px); z-index: 30; background: var(--head); color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.18); }
-header.top .wrap { display: flex; align-items: center; gap: 12px; padding-block: 10px; }
-.logo { width: 40px; height: 40px; border-radius: 10px; background: rgba(255,255,255,.14); display: grid; place-items: center; flex: none; }
-.logo svg { width: 24px; height: 24px; }
+header.top .wrap { display: flex; align-items: center; gap: 10px; padding-block: 6px; }
+header.top { box-shadow: none; }
+.logo { width: 30px; height: 30px; border-radius: 8px; background: rgba(255,255,255,.14); display: grid; place-items: center; flex: none; }
+.logo svg { width: 18px; height: 18px; }
 .top h1 { margin: 0; white-space: nowrap; font-family: var(--font-plate); font-size: 20px; font-weight: 700; letter-spacing: .02em; text-transform: uppercase; line-height: 1.1; }
-.top .sub { margin: 0; font-size: 12px; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.top .sub { display: none; margin: 0; font-size: 12px; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top .who { min-width: 0; flex: 1; }
 .pill { border: 0; color: inherit; flex: none; font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 99px; background: rgba(255,255,255,.18); letter-spacing: .03em; text-transform: uppercase; }
 
@@ -306,6 +307,24 @@ button.pill { cursor: pointer; }
 .top h1 { overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 460px) { #role-pill { display: none; } .top h1 { font-size: 19px; } }
 .pill:focus-visible { outline-color: #fff; }
+
+.hero { background: var(--head); color: #fff; border-radius: 18px; padding: 26px 20px 46px; text-align: center; margin: 4px 0 -22px; }
+.hero .ic { width: 56px; height: 56px; border-radius: 16px; background: rgba(255,255,255,.16); display: grid; place-items: center; margin: 0 auto 10px; }
+.hero .ic svg { width: 32px; height: 32px; }
+.hero h2 { font-family: var(--font-plate); font-size: 38px; line-height: 1; font-weight: 800; letter-spacing: .01em; text-transform: uppercase; margin: 0 0 8px; color: #fff; }
+.hero p { margin: 0 auto; color: rgba(255,255,255,.88); font-size: 15px; }
+.gate .card.lg { position: relative; margin: 0 10px 14px; box-shadow: 0 8px 24px rgba(15,29,20,.14); border-radius: 16px; }
+.card { border-radius: 14px; }
+@media (min-width: 900px) {
+  .wrap { max-width: none; padding-left: 28px; padding-right: 28px; }
+  #gate { max-width: 520px; }
+  nav.bottom { left: 0; right: auto; top: 44px; bottom: 0; width: 190px; border-top: 0; border-right: 1px solid var(--line); box-shadow: none; padding-top: 8px; }
+  nav.bottom .wrap { display: flex; flex-direction: column; gap: 2px; padding: 0 8px; }
+  .nav-btn { height: 44px; display: flex; align-items: center; justify-content: flex-start; gap: 12px; padding: 0 14px; font-size: 14px; border-top: 0; border-radius: 10px; }
+  .nav-btn svg { width: 20px; height: 20px; }
+  .nav-btn[aria-current="page"] { border-top-color: transparent; }
+  body.side #app { margin-left: 190px; max-width: 1100px; }
+}
 </style>
 </head>
 <body>
@@ -621,10 +640,11 @@ button.pill { cursor: pointer; }
   }
   function closeConfirm() { $('confirm-modal').hidden = true; S.confirmCb = null; }
   function showGate(title, text, html) {
-    $('app').hidden = true; $('nav').hidden = true; $('filters').hidden = true;
+    $('app').hidden = true; $('nav').hidden = true; $('filters').hidden = true; document.body.classList.remove('side');
     $('logout').hidden = true; $('role-pill').hidden = true; $('sub').textContent = 'Controle de transporte e operação';
     const g = $('gate'); g.hidden = false;
-    g.innerHTML = '<h2>' + esc(title) + '</h2>' + (text ? '<p>' + esc(text) + '</p>' : '') + (html || '');
+    const ic = '<svg fill="none" stroke="#fff" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8.25 18.75a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h6m-9 0H3.375a1.125 1.125 0 01-1.125-1.125V14.25m17.25 4.5a1.5 1.5 0 01-3 0m3 0a1.5 1.5 0 00-3 0m3 0h1.125c.621 0 1.129-.504 1.09-1.124a17.9 17.9 0 00-3.213-9.193 2.06 2.06 0 00-1.58-.86H14.25M16.5 18.75h-2.25m0-11.177v-.958c0-.568-.422-1.048-.987-1.106a48.5 48.5 0 00-10.026 0 1.106 1.106 0 00-.987 1.106v7.635m12-6.677v6.677m0 4.5v-4.5m0 0h-12"/></svg>';
+    g.innerHTML = html && html.indexOf('lg') > -1 ? '<div class="hero"><div class="ic">' + ic + '</div><h2>' + esc(title) + '</h2>' + (text ? '<p>' + esc(text) + '</p>' : '') + '</div>' + html : '<h2>' + esc(title) + '</h2>' + (text ? '<p>' + esc(text) + '</p>' : '') + (html || '');
   }
 
   /* ---------- dados ---------- */
@@ -723,7 +743,7 @@ button.pill { cursor: pointer; }
   function showLogin(msg) {
     if (msg) toast(msg, 'error');
     const L = S.login, names = L.admin ? S.pub.admins : S.pub.drivers;
-    const html = '<div class="card stack">' + (L.admin ? '<h2>Acesso da administração</h2>' : '') +
+    const html = '<div class="card stack lg">' + (L.admin ? '<h2>Acesso da administração</h2>' : '') +
       '<div><label class="lbl" for="lg-name">' + (L.admin ? 'Administrador' : 'Seu nome') + '</label><select class="field" id="lg-name"><option value="">Escolha' + (L.admin ? '' : ' seu nome') + '</option>' +
       names.map((n) => '<option value="' + esc(n) + '"' + (n === L.name ? ' selected' : '') + '>' + esc(n) + '</option>').join('') + '</select></div>' +
       '<div><label class="lbl" for="lg-pin">PIN</label><input class="field big" id="lg-pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" autocomplete="current-password" placeholder="••••"></div>' +
@@ -766,7 +786,7 @@ button.pill { cursor: pointer; }
   /* ---------- renderização ---------- */
   function render() {
     if (!S.profile) return;
-    $('gate').hidden = true; $('app').hidden = false; $('nav').hidden = false;
+    $('gate').hidden = true; $('app').hidden = false; $('nav').hidden = false; document.body.classList.add('side');
     $('role-pill').hidden = false; $('role-pill').textContent = S.admin ? 'Acesso geral' : 'Motorista'; $('logout').hidden = false;
     $('sub').textContent = S.admin ? 'Todos os motoristas e veículos' : S.profile.name;
     renderNav();
