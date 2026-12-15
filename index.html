@@ -1482,6 +1482,7 @@ button.pill { cursor: pointer; }
   function calcFrete(r) {
     if (!S.admin) return null; // valores só para administradores
     const t = TAB[tabKey(r.tipoVeic || veicDe(r.plate))]; if (!t) return null;
+    if (/^MANUTEN[ÇC][ÃA]O$/i.test(String(r.tipoEnt || '').trim())) return { vkm: 0, kmCob: 0, horas: 0, vhr: HR_MUNCK, pct: PCT_SEGURO, frete: 0, seguro: 0, munck: 0, total: 0 }; // manutenção não tem cobrança
     const km = Number(r.kmDriven) || 0, cat = String(r.categoria || '').toUpperCase(), carregado = !!r.produto && String(r.produto).toUpperCase() !== 'VAZIO';
     let vkm = t.ent;
     if (!t.corrido) { if (cat === 'DESLOCAMENTO') vkm = t.des; else if (cat === 'RETORNO') vkm = carregado ? t.ret : 0; }
