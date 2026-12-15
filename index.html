@@ -1379,10 +1379,12 @@ button.pill { cursor: pointer; }
     const km = Number(r.kmDriven) || 0, cat = String(r.categoria || '').toUpperCase(), carregado = !!r.produto && String(r.produto).toUpperCase() !== 'VAZIO';
     let vkm = t.ent;
     if (!t.corrido) { if (cat === 'DESLOCAMENTO') vkm = t.des; else if (cat === 'RETORNO') vkm = carregado ? t.ret : 0; }
-    const kmCob = r2(vkm * km), horas = r2(minsOf(r.munckTotal) / 60), nf = Number(r.valorNf) || 0;
+    let kmCob = r2(vkm * km); if (!t.corrido && vkm === t.ent && km > 0 && km <= FRETE_MIN_KM) kmCob = Math.max(kmCob, FRETE_MIN); // prancha e bitruck: frete mínimo até 134 km, acima disso corrido
+    const horas = r2(minsOf(r.munckTotal) / 60), nf = Number(r.valorNf) || 0;
     const seguro = r2(nf * PCT_SEGURO), munck = r2(horas * HR_MUNCK), frete = kmCob;
     return { vkm, kmCob, horas, vhr: HR_MUNCK, pct: PCT_SEGURO, frete, seguro, munck, total: r2(munck + seguro + frete) };
   }
+  const FRETE_MIN = 2548.81, FRETE_MIN_KM = 134;
   const brl = (n) => 'R$ ' + (Number(n) || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, '.');
   const CTRL_HEAD = ['COLETA Nº', 'MOTORISTA', 'PLACA', 'LOCAL DE COLETA', 'TIPO DE ENTREGA', 'PAGADOR DO FRETE', 'DEPARTAMENTO', 'DATA DE COLETA', 'MÊS / ANO', 'DESTINATARIO', 'CATEGORIA', 'PRODUTO', 'MODELO', 'CHASSI', 'NF', 'VALOR NF', 'ENDEREÇO DE ENTREGA', 'KM SAIDA', 'KM CHEGADA', 'TOTAL KM', 'TIPO DE VEÍCULO'];
   const VAL_HEAD = ['VALOR KM', 'KM COBRADO', 'TOTAL Hr MUNK', 'VALOR Hr MUNK', '%FRETE', 'VALOR FRETE', 'VALOR SEGURO 0,060%', 'MUNCK', 'VALOR TOTAL FRETE'];
