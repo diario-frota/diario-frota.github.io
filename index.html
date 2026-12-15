@@ -1279,7 +1279,8 @@ button.pill { cursor: pointer; }
     const box = $('att-list'); if (!box) return;
     box.innerHTML = S.att.map((a, i) => {
       const thumb = a.preview ? '<img src="' + esc(a.preview) + '" alt="">' : (isImgType(a.type) ? '<img src="' + esc(thumbURL(a.id)) + '" alt="">' : '<div class="att-ph">PDF</div>');
-      return '<div class="att-t' + (a.pending ? ' pend' : '') + '">' + thumb + '<span>' + esc(a.name) + (a.pending ? ' • envio pendente' : '') + '</span><button type="button" class="att-x" data-act="rm-att" data-i="' + i + '" aria-label="Remover ' + esc(a.name) + '">✕</button></div>';
+      const open = a.id ? '<a href="' + esc(viewURL(a.id)) + '" target="_blank" rel="noopener" class="att-open" aria-label="Abrir ' + esc(a.name) + '" style="display:block;color:inherit;text-decoration:none">' + thumb + '</a>' : thumb;
+      return '<div class="att-t' + (a.pending ? ' pend' : '') + '">' + open + '<span>' + esc(a.name) + (a.pending ? ' • envio pendente' : '') + '</span><button type="button" class="att-x" data-act="rm-att" data-i="' + i + '" aria-label="Remover ' + esc(a.name) + '">✕</button></div>';
     }).join('') + (S.attBusy ? '<div class="att-t att busy"><div class="att-ph">Enviando…</div><span>aguarde</span></div>' : '');
   }
   function attLink(a) {
