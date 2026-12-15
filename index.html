@@ -1081,7 +1081,7 @@ button.pill { cursor: pointer; }
     $('qtd').innerHTML = Array.from({ length: 12 }, (_, k) => '<option value="' + (k + 1) + '"' + (k + 1 === n ? ' selected' : '') + '>' + (k + 1) + (k ? ' máquinas' : ' máquina') + '</option>').join('');
     const opt = (list, cur, ph) => '<option value="">' + ph + '</option>' + (cur && !list.some((x) => x.toLowerCase() === cur.toLowerCase()) ? [cur].concat(list) : list).map((v) => '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(v) + '</option>').join('');
     $('maqs').innerHTML = mq.map((m, i) => {
-      const ff = S.form.categoria ? famOf(S.form.categoria) : '', fams = Object.keys(BASE.prod).sort((a, b) => (a === ff ? -1 : 0) - (b === ff ? -1 : 0)), ml = BASE.mod[MQ_FAM(m.produto)] || [];
+      const ff = S.form.categoria ? famOf(S.form.categoria) : '', fams = Object.keys(BASE.prod).sort((a, b) => (a === ff ? -1 : 0) - (b === ff ? -1 : 0)), ml0 = BASE.mod[MQ_FAM(m.produto)] || [], tk = (m.produto || '').split(' ').slice(1).join(' ').replace(/\d{2}$/, ''), mm = tk ? ml0.filter((x) => x.split(' ').slice(1).join(' ').startsWith(tk)) : [], ml = mm.length && mm.length < ml0.length ? mm.concat(ml0.filter((x) => mm.indexOf(x) < 0)) : ml0;
       const prodHTML = '<option value="">Escolha o produto</option>' + fams.map((f) => '<optgroup label="' + esc(f.charAt(0) + f.slice(1).toLowerCase()) + '">' + BASE.prod[f].map((p) => '<option value="' + esc(p) + '"' + (p === m.produto ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</optgroup>').join('');
       const vazio = String(m.produto || '').toUpperCase() === 'VAZIO';
       return '<div class="mq"><div class="mq-top"><span>Máquina ' + (i + 2) + ' de ' + n + '</span></div>' +
@@ -1224,11 +1224,49 @@ button.pill { cursor: pointer; }
         const data = (await blobToDataURL(blob)).split(',')[1];
         let r = null;
         if (navigator.onLine) { try { r = await api('uploadFile', S.token, { name, type, data }); } catch (e) { if (!isNet(e)) throw e; } }
-        if (r) S.att.push({ id: r.id, name: r.name || name, type: r.type || type, size: r.size || blob.size, preview, fresh: true });
+        if (r) { const ai = { id: r.id, name: r.name || name, type: r.type || type, size: r.size || blob.size, preview, fresh: true }; S.att.push(ai); if (opts && opts.raw && img) setTimeout(() => aplicarNota(ai), 0); }
         else { S.att.push({ id: '', name, type, size: blob.size, preview, pending: true, data }); toast('Sem sinal: o anexo será enviado depois.', 'info'); }
       } catch (e) { toast(e.code ? e.message : 'Não foi possível anexar ' + (f.name || 'o arquivo') + '.', 'error'); }
       finally { S.attBusy--; renderAtt(); }
     }
+  }
+
+  // leitura automática da nota escaneada (servidor lê o texto da imagem; tudo pode ser corrigido na tela)
+  async function aplicarNota(att) {
+    if (!att || !att.id || !navigator.onLine) return;
+    toast('Lendo a nota…', 'info');
+    let r; try { r = await api('lerNota', S.token, att.id); } catch (e) { return toast('Não consegui ler a nota. Preencha à mão.', 'error'); }
+    const n = r && r.nota; if (!n || (!n.numero && !n.valor && !(n.chassis || []).length)) return toast('Não achei dados nessa nota. Preencha à mão.', 'info');
+    const feitos = [];
+    if (n.numero || n.valor) {
+      const nt = S.form.notas || (S.form.notas = []);
+      let row = n.numero ? nt.find((x) => String(x.n).trim() === n.numero) : null;
+      if (!row) row = nt.find((x) => !String(x.n || '').trim() && !(parseFloat(x.v) > 0));
+      if (!row) { row = { n: '', v: '' }; nt.push(row); }
+      if (n.numero) { row.n = n.numero; feitos.push('nota ' + n.numero); }
+      if (n.valor && !(parseFloat(row.v) > 0)) { row.v = n.valor; feitos.push('R$ ' + moeda(n.valor)); }
+      renderNotas();
+    }
+    const md = modoCarga(S.form.plate), ch = (n.chassis || []).map((x) => String(x).toUpperCase());
+    if (ch.length && md === '') {
+      const tem = (c) => $('chassis').value.trim().toUpperCase() === c || (S.form.maquinas || []).some((m) => String(m.chassi).toUpperCase() === c);
+      const novos = ch.filter((c) => !tem(c)); let usados = 0;
+      // modelo citado na nota (ex.: "5075" acha TR 5075), usado só onde o modelo ainda está vazio
+      const txt = String(n.texto || '').toUpperCase(); let mod = '', prod = '';
+      const tx = txt.replace(/[^A-Z0-9\n ]/g, ' '); let bestK = 0;
+      Object.keys(BASE.mod).forEach((f) => BASE.mod[f].forEach((x) => { const k = x.split(' ').slice(1).join('').replace(/[^A-Z0-9]/g, ''); if (/\d{3,}/.test(k) && k.length > bestK && new RegExp('(^|[^0-9])' + k + '(?![0-9])').test(tx)) { bestK = k.length; mod = x; prod = (BASE.prod[f] || []).filter((p) => { const tk = p.split(' ').slice(1).join(' ').replace(/\d{2}$/, ''); return tk && x.split(' ').slice(1).join(' ').startsWith(tk); }).sort((a, b) => b.length - a.length)[0] || ''; } }));
+      const quem = [];
+      novos.forEach((c) => {
+        if (!$('chassis').value.trim()) { $('chassis').value = c; quem.push(0); usados++; return; }
+        let i = (S.form.maquinas || []).findIndex((m) => !String(m.chassi || '').trim());
+        if (i < 0) { S.form.qtd = Math.min(12, (S.form.qtd || 1) + 1); renderMaqs(); i = (S.form.maquinas || []).findIndex((m) => !String(m.chassi || '').trim()); }
+        if (i >= 0) { S.form.maquinas[i].chassi = c; quem.push(i + 1); usados++; }
+      });
+      quem.forEach((q) => { if (!mod || !prod) return; if (q === 0) { if (!S.form.produto) { S.form.produto = prod; if (!S.form.modelo) S.form.modelo = mod; } } else { const m = S.form.maquinas[q - 1]; if (m && !m.produto) { m.produto = prod; m.modelo = mod; } } });
+      renderFormOptions();
+      if (usados) feitos.push(usados + (usados > 1 ? ' chassis' : ' chassi'));
+    }
+    toast(feitos.length ? 'Li da nota: ' + feitos.join(', ') + '. Confira antes de salvar.' : 'Não achei dados novos nessa nota.', 'info');
   }
   function dropStored(a) { api('deleteFile', S.token, a.id).catch(() => {}); }
   function discardFresh() { S.att.filter((a) => a.fresh).forEach(dropStored); }
