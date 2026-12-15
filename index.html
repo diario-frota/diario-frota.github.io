@@ -111,6 +111,14 @@ textarea.field { height: auto; padding: 10px 12px; }
 .pag-grp.verde { background: #cdeed5; color: #0f4d27; } .pag-grp.amarela { background: #fbe9a6; color: #5c4300; }
 .chip.verde { background: #e3f6e8; border-color: #3aa65c; color: #0f4d27; } .chip.verde[aria-pressed="true"] { background: #2e9b4f; border-color: #2e9b4f; color: #fff; }
 .chip.amarela { background: #fff5cc; border-color: #d9a400; color: #5c4300; } .chip.amarela[aria-pressed="true"] { background: #f2b705; border-color: #d9a400; color: #2f2200; }
+.pag-trigger { width: 100%; min-height: 48px; padding: 8px 14px; border-radius: 10px; border: 1.5px solid var(--line); background: var(--surface-2); font-weight: 700; font-size: 15px; display: flex; align-items: center; justify-content: space-between; gap: 8px; text-align: left; }
+.pag-trigger small { font-weight: 600; opacity: .8; }
+.pag-trigger.verde { background: #2e9b4f; border-color: #2e9b4f; color: #fff; } .pag-trigger.amarela { background: #f2b705; border-color: #d9a400; color: #2f2200; }
+.pag-list { max-height: 260px; overflow-y: auto; margin-top: 6px; padding: 6px; border: 1.5px solid var(--line); border-radius: 10px; background: var(--surface); display: flex; flex-direction: column; gap: 4px; }
+.pag-list .pag-grp { margin: 4px 0 2px; align-self: flex-start; }
+.pag-item { text-align: left; min-height: 40px; padding: 6px 12px; border-radius: 8px; border: 1px solid transparent; font-weight: 700; font-size: 14px; }
+.pag-item.verde { background: #e3f6e8; color: #0f4d27; } .pag-item.amarela { background: #fff5cc; color: #5c4300; }
+.pag-item[aria-pressed="true"].verde { background: #2e9b4f; color: #fff; } .pag-item[aria-pressed="true"].amarela { background: #f2b705; color: #2f2200; }
 .chip.sm { min-height: 34px; padding: 4px 12px; font-size: 13px; }
 .tag-plate { display: inline-block; font-family: var(--font-plate); font-weight: 700; font-size: 18px; letter-spacing: .06em; text-transform: uppercase; padding: 0 10px; line-height: 26px; border-radius: 6px; border: 2px solid var(--fg); border-top-width: 6px; background: var(--surface); color: var(--fg); }
 
@@ -942,7 +950,9 @@ button.pill { cursor: pointer; }
     { const tm = PLACAS_MUNCK.indexOf(S.form.plate) >= 0; $('card-munck').hidden = !tm; if (!tm) { $('munck-start').value = ''; $('munck-end').value = ''; $('munck-total').value = ''; } }
     fillSelect('tipo-ent', 'Escolha o tipo', BASE.tipos, S.form.tipoEnt);
     const linhaOf = (n) => (/AMARELA/i.test(n) ? 'Linha amarela' : 'Linha verde'), nomeLoja = (n) => n.replace(/\s*-?\s*LINHA (VERDE|AMARELA)\s*/i, '').trim();
-    $('pagador-chips').innerHTML = ['Linha verde', 'Linha amarela'].map((g) => { const cl = g === 'Linha verde' ? 'verde' : 'amarela'; return '<div class="pag-grp ' + cl + '">' + g + '</div><div class="chips">' + BASE.pag.map((x) => x[0]).filter((n) => linhaOf(n) === g).map((n) => '<button type="button" class="chip ' + cl + '" data-act="pick" data-kind="pagador" data-v="' + esc(n) + '" aria-pressed="' + (n === S.form.pagador) + '">' + esc(nomeLoja(n)) + '</button>').join('') + '</div>'; }).join('');
+    { const sel = S.form.pagador, cl = sel ? (linhaOf(sel) === 'Linha verde' ? 'verde' : 'amarela') : '';
+      $('pagador-chips').innerHTML = '<button type="button" class="pag-trigger ' + cl + '" data-act="pag-toggle" aria-expanded="' + !!S.pagOpen + '"><span>' + (sel ? esc(nomeLoja(sel)) + ' <small>• ' + linhaOf(sel) + '</small>' : 'Escolha a loja') + '</span><span aria-hidden="true">▾</span></button>' +
+        (S.pagOpen ? '<div class="pag-list">' + ['Linha verde', 'Linha amarela'].map((g) => { const c2 = g === 'Linha verde' ? 'verde' : 'amarela'; return '<div class="pag-grp ' + c2 + '">' + g + '</div>' + BASE.pag.map((x) => x[0]).filter((n) => linhaOf(n) === g).map((n) => '<button type="button" class="pag-item ' + c2 + '" data-act="pick" data-kind="pagador" data-v="' + esc(n) + '" aria-pressed="' + (n === sel) + '">' + esc(nomeLoja(n)) + (n === sel ? ' ✓' : '') + '</button>').join(''); }).join('') + '</div>' : ''); }
     $('pagador-cnpj').textContent = S.form.pagador ? 'CNPJ ' + (cnpjOf(S.form.pagador) || '—') : '';
     fillSelect('categoria', 'Escolha a categoria', BASE.cats, S.form.categoria);
     const cat = S.form.categoria, withCur = (list, cur) => (cur && !list.some((x) => x.toLowerCase() === cur.toLowerCase()) ? [cur].concat(list) : list);
@@ -1751,7 +1761,8 @@ button.pill { cursor: pointer; }
       case 'grupo': S.grupo = d.k || ''; try { localStorage.setItem('frota_grupo', S.grupo); } catch (e) { /* sem armazenamento */ } S.optSig = ''; render(); break;
       case 'period': S.f.period = d.p; S.optSig = ''; render(); break;
       case 'clear-filters': S.f = { period: 'all', from: '', to: '', driver: '', plate: '', dept: '', q: '', open: false, lanc: '' }; $('f-q').value = ''; $('f-from').value = ''; $('f-to').value = ''; S.optSig = ''; render(); break;
-      case 'pick': S.form[d.kind] = d.v; if (d.kind === 'plate' && VEIC_PLATE[d.v]) S.form.tipoVeic = VEIC_PLATE[d.v]; if (d.kind === 'plate') { S.kmAuto = S.kmAuto || !$('km-start').value; suggestKm(); } renderFormOptions(); break;
+      case 'pag-toggle': S.pagOpen = !S.pagOpen; renderFormOptions(); break;
+      case 'pick': S.form[d.kind] = d.v; if (d.kind === 'pagador') S.pagOpen = false; if (d.kind === 'plate' && VEIC_PLATE[d.v]) S.form.tipoVeic = VEIC_PLATE[d.v]; if (d.kind === 'plate') { S.kmAuto = S.kmAuto || !$('km-start').value; suggestKm(); } renderFormOptions(); break;
       case 'nota-add': S.form.notas.push({ n: '', v: '' }); renderNotas(); break;
       case 'nota-del': S.form.notas.splice(+d.i, 1); renderNotas(); break;
       case 'now-start': setNow('munck-start'); break;
