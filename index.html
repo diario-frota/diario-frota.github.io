@@ -110,6 +110,7 @@ textarea.field { height: auto; padding: 10px 12px; }
 .adm-only .field, .adm-only .chip { background: #fff; }
 .adm-only .chip[aria-pressed="true"] { background: var(--brand); color: var(--brand-ink); }
 .adm-only .tag-adm { background: #2f5fd0; color: #fff; }
+.plate-sel { font-family: var(--font-plate); font-weight: 700; letter-spacing: .04em; }
 .tag-adm { display: inline-block; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 6px; background: var(--navy-soft); color: var(--navy); letter-spacing: .04em; vertical-align: middle; }
 .pag-grp { font-size: 12px; font-weight: 800; margin: 8px 0 6px; padding: 4px 10px; border-radius: 8px; display: inline-block; }
 .pag-grp.verde { background: #cdeed5; color: #0f4d27; } .pag-grp.amarela { background: #fbe9a6; color: #5c4300; }
@@ -402,22 +403,35 @@ button.pill { cursor: pointer; }
 
         <div id="driver-box" hidden>
           <label class="lbl">Motorista *</label>
-          <div class="chips" id="driver-chips"></div>
+          <div id="driver-chips"></div>
         </div>
         <div id="driver-fixed" hidden>
           <label class="lbl">Motorista</label>
           <div class="field" style="display:flex;align-items:center" id="driver-fixed-name"></div>
         </div>
 
-        <div>
-          <label class="lbl">Placa *</label>
-          <div class="chips" id="plate-chips"></div>
+        <div class="row2 keep">
+          <div>
+            <label class="lbl">Placa *</label>
+            <div id="plate-chips"></div>
+          </div>
+          <div>
+            <label class="lbl" for="tipo-veic">Tipo de veículo <span class="hint">(auto)</span></label>
+            <select class="field" id="tipo-veic"></select>
+          </div>
         </div>
 
-        <div>
-          <label class="lbl" for="origin">Local de coleta *</label>
-          <input class="field" type="text" id="origin" list="origin-list" placeholder="Onde carregou" required autocomplete="off">
-          <datalist id="origin-list"></datalist>
+        <div class="row2 keep">
+          <div>
+            <label class="lbl" for="origin">Local de coleta *</label>
+            <input class="field" type="text" id="origin" list="origin-list" placeholder="Onde carregou" required autocomplete="off">
+            <datalist id="origin-list"></datalist>
+          </div>
+          <div>
+            <label class="lbl" for="destination">Entrega *</label>
+            <input class="field" type="text" id="destination" list="dest-list" placeholder="Onde entregou" required autocomplete="off">
+            <datalist id="dest-list"></datalist>
+          </div>
         </div>
 
         <div class="adm-only" hidden>
@@ -432,7 +446,7 @@ button.pill { cursor: pointer; }
 
         <div class="adm-only" hidden>
           <label class="lbl">Departamento <span class="tag-adm">ADM</span></label>
-          <div class="chips" id="dept-chips"></div>
+          <div id="dept-chips"></div>
         </div>
 
         <div class="row2 keep">
@@ -469,12 +483,6 @@ button.pill { cursor: pointer; }
           <input class="field" type="text" id="valor-nf-view" readonly tabindex="-1" placeholder="0,00" style="font-weight:800">
         </div>
 
-        <div>
-          <label class="lbl" for="destination">Endereço de entrega *</label>
-          <input class="field" type="text" id="destination" list="dest-list" placeholder="Endereço onde entregou" required autocomplete="off">
-          <datalist id="dest-list"></datalist>
-        </div>
-
         <div class="row2 keep">
           <div>
             <label class="lbl" for="km-start">KM saída *</label>
@@ -487,11 +495,6 @@ button.pill { cursor: pointer; }
         </div>
         <div class="kmbox" id="km-box"><span class="lbl" style="margin:0">Total KM</span><b id="km-total">0 km</b><span class="hint" id="km-hint"></span></div>
         <p class="err" id="km-err" hidden>O KM de chegada não pode ser menor que o de saída.</p>
-
-        <div>
-          <label class="lbl" for="tipo-veic">Tipo de veículo <span class="hint">(preenche sozinho pela placa)</span></label>
-          <select class="field" id="tipo-veic"></select>
-        </div>
 
         <div id="card-munck" class="stack" hidden>
           <label class="lbl">Operação Munck <span class="hint">(HH:MM)</span></label>
@@ -939,10 +942,9 @@ button.pill { cursor: pointer; }
 
   /* ---------- formulário ---------- */
   function chipGroup(id, items, sel, kind, plate) {
-    $(id).innerHTML = items.length ? items.map((v) =>
-      '<button type="button" class="chip' + (plate ? ' plate' : '') + '" data-act="pick" data-kind="' + kind + '" data-v="' + esc(v) + '" aria-pressed="' + (v === sel) + '">' + esc(v) + '</button>').join('')
-      : '<span class="hint">Nenhum item cadastrado.</span>';
+    $(id).innerHTML = '<select class="field' + (plate ? ' plate-sel' : '') + '" data-pick="' + kind + '" aria-label="' + kind + '"><option value="">Escolha</option>' + items.map((v) => '<option value="' + esc(v) + '"' + (v === sel ? ' selected' : '') + '>' + esc(v) + '</option>').join('') + '</select>';
   }
+  function doPick(kind, v) { S.form[kind] = v; if (kind === 'pagador') S.pagOpen = false; if (kind === 'plate' && VEIC_PLATE[v]) S.form.tipoVeic = VEIC_PLATE[v]; if (kind === 'plate') { S.kmAuto = S.kmAuto || !$('km-start').value; suggestKm(); } renderFormOptions(); }
   const PLACAS_MUNCK = ['RPM-3C77', 'SKC-5B16', 'THH-4D83'];
   function renderFormOptions() {
     const recs = allRecords();
@@ -1766,7 +1768,7 @@ button.pill { cursor: pointer; }
       case 'period': S.f.period = d.p; S.optSig = ''; render(); break;
       case 'clear-filters': S.f = { period: 'all', from: '', to: '', driver: '', plate: '', dept: '', q: '', open: false, lanc: '' }; $('f-q').value = ''; $('f-from').value = ''; $('f-to').value = ''; S.optSig = ''; render(); break;
       case 'pag-toggle': S.pagOpen = !S.pagOpen; renderFormOptions(); break;
-      case 'pick': S.form[d.kind] = d.v; if (d.kind === 'pagador') S.pagOpen = false; if (d.kind === 'plate' && VEIC_PLATE[d.v]) S.form.tipoVeic = VEIC_PLATE[d.v]; if (d.kind === 'plate') { S.kmAuto = S.kmAuto || !$('km-start').value; suggestKm(); } renderFormOptions(); break;
+      case 'pick': doPick(d.kind, d.v); break;
       case 'nota-add': S.form.notas.push({ n: '', v: '' }); renderNotas(); break;
       case 'nota-del': S.form.notas.splice(+d.i, 1); renderNotas(); break;
       case 'now-start': setNow('munck-start'); break;
@@ -1829,6 +1831,7 @@ button.pill { cursor: pointer; }
     if (ev.target.id === 'produto') { S.form.produto = ev.target.value; renderFormOptions(); }
     if (ev.target.id === 'model') S.form.modelo = ev.target.value;
     if (ev.target.id === 'tipo-veic') S.form.tipoVeic = ev.target.value;
+    if (ev.target.dataset && ev.target.dataset.pick) doPick(ev.target.dataset.pick, ev.target.value);
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { closeConfirm(); $('wa-modal').hidden = true; }
