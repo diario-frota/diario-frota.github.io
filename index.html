@@ -415,8 +415,8 @@ button.pill { cursor: pointer; }
         </div>
       </div>
         <div>
-          <label class="lbl" for="valor-nf">Valor da NF (R$)</label>
-          <input class="field" type="number" id="valor-nf" inputmode="decimal" step="0.01" min="0" placeholder="0,00" autocomplete="off">
+          <label class="lbl" for="valor-nf-view">Valor total das notas (R$) <span class="hint">soma automática</span></label>
+          <input class="field" type="text" id="valor-nf-view" readonly tabindex="-1" placeholder="0,00" style="font-weight:800">
         </div>
       </div>
 
@@ -991,10 +991,11 @@ button.pill { cursor: pointer; }
     $('form-title').textContent = status ? (open ? 'Continuar viagem' : 'Editando registro') : '1. Quem, qual veículo e quando';
   }
   function syncNotas() {
-    const ok = (S.form.notas || []).filter((x) => String(x.n || '').trim());
-    $('invoice').value = ok.map((x) => String(x.n).trim()).join(' / ');
-    const tot = ok.reduce((a, x) => a + (parseFloat(x.v) || 0), 0); $('valor-nf').value = ok.length ? String(Math.round(tot * 100) / 100) : '';
-    $('notas-total').textContent = ok.length > 1 ? 'Total das notas: R$ ' + (Math.round(tot * 100) / 100).toFixed(2).replace('.', ',') : '';
+    const ok = (S.form.notas || []).filter((x) => String(x.n || '').trim() || parseFloat(x.v) > 0);
+    $('invoice').value = ok.map((x) => String(x.n || '').trim()).filter(Boolean).join(' / ');
+    const tot = Math.round(ok.reduce((a, x) => a + (parseFloat(x.v) || 0), 0) * 100) / 100; $('valor-nf').value = ok.length && tot > 0 ? String(tot) : '';
+    $('valor-nf-view').value = tot > 0 ? tot.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
+    $('notas-total').textContent = ok.length > 1 && tot > 0 ? 'Total de ' + ok.length + ' notas: R$ ' + tot.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '';
   }
   function renderNotas() {
     const nt = S.form.notas && S.form.notas.length ? S.form.notas : (S.form.notas = [{ n: '', v: '' }]);
@@ -1040,7 +1041,7 @@ button.pill { cursor: pointer; }
     const driverName = S.admin ? S.form.driver : S.profile.name;
     if (!driverName) return toast('Escolha o motorista.', 'error');
     if (!S.form.plate) return toast('Escolha a placa.', 'error');
-    const nt = S.form.notas || []; for (let i = 0; i < nt.length; i++) { const n = String(nt[i].n || '').trim(), v = parseFloat(nt[i].v); if (n && !(v > 0)) { toast('Informe o valor da nota ' + n + '.', 'error'); const el = document.querySelectorAll('#notas .nf-v')[i]; if (el) el.focus(); return; } if (!n && v > 0) { toast('Informe o número da nota de R$ ' + nt[i].v + '.', 'error'); const el = document.querySelectorAll('#notas .nf-n')[i]; if (el) el.focus(); return; } }
+    const nt = S.form.notas || []; for (let i = 0; i < nt.length; i++) { const n = String(nt[i].n || '').trim(), v = parseFloat(nt[i].v); if (!n && v > 0) { toast('Informe o número da nota de R$ ' + v.toFixed(2).replace('.', ',') + '.', 'error'); const el0 = document.querySelectorAll('#notas .nf-n')[i]; if (el0) el0.focus(); return; } if (n && !(v > 0)) { toast('Informe o valor da nota ' + n + '.', 'error'); const el = document.querySelectorAll('#notas .nf-v')[i]; if (el) el.focus(); return; } if (!n && v > 0) { toast('Informe o número da nota de R$ ' + nt[i].v + '.', 'error'); const el = document.querySelectorAll('#notas .nf-n')[i]; if (el) el.focus(); return; } }
     
     if (!S.form.dept) return toast('Escolha o departamento.', 'error');
     if (!draft) {
