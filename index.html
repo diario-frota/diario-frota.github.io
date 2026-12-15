@@ -1464,9 +1464,18 @@ button.pill { cursor: pointer; }
     const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const num = (v) => String(v == null ? '' : v).replace('.', ',');
     const my = (d) => { const m = /^(\d{4})-(\d{2})/.exec(d || ''); return m ? m[2] + '/' + m[1] : ''; };
-    const rows = recs.map((r) => [r.numero, r.driverName, r.plate, r.origin, r.tipoEnt, cnpjOf(r.pagador) || r.pagador, r.dept, fmtBR(r.embarkDate), my(r.embarkDate), '', r.categoria, mj(r, 'produto', 'produto'), mj(r, 'model', 'modelo'), mj(r, 'chassis', 'chassi'), r.invoice, num(r.valorNf), r.destination, num(r.kmStart), num(r.kmEnd), num(r.kmDriven), r.tipoVeic || veicDe(r.plate) || '']
-      .concat(val ? ((c) => c ? [c.vkm, c.kmCob, c.horas, c.vhr, c.pct, c.frete, c.seguro, c.munck, c.total].map(num) : ['', '', '', '', '', '', '', '', ''])(calcFrete(r)) : [])
-      .map(q).join(';'));
+    // uma linha por máquina: a 1ª leva tudo; as demais repetem a identificação da viagem e só trazem produto, modelo e chassi (km, valor da nota e frete ficam só na 1ª linha, para não contar em dobro)
+    const rows = [];
+    recs.forEach((r) => {
+      const maqs = [{ produto: r.produto, modelo: r.model, chassi: r.chassis }].concat((r.maquinas || []).map((m) => ({ produto: m.produto, modelo: m.modelo, chassi: m.chassi })));
+      const fr = val ? calcFrete(r) : null;
+      maqs.forEach((m, k) => {
+        const first = k === 0;
+        const line = [r.numero, r.driverName, r.plate, r.origin, r.tipoEnt, cnpjOf(r.pagador) || r.pagador, r.dept, fmtBR(r.embarkDate), my(r.embarkDate), '', r.categoria, m.produto, m.modelo, m.chassi, r.invoice, first ? num(r.valorNf) : '', r.destination, first ? num(r.kmStart) : '', first ? num(r.kmEnd) : '', first ? num(r.kmDriven) : '', r.tipoVeic || veicDe(r.plate) || '']
+          .concat(val ? (fr && first ? [fr.vkm, fr.kmCob, fr.horas, fr.vhr, fr.pct, fr.frete, fr.seguro, fr.munck, fr.total].map(num) : ['', '', '', '', '', '', '', '', '']) : []);
+        rows.push(line.map(q).join(';'));
+      });
+    });
     saveFile('planilha-diario-de-bordo_' + todayISO() + '.csv', '\ufeff' + [head.map(q).join(';')].concat(rows).join('\r\n'), 'text/csv;charset=utf-8', 'Planilha baixada!');
   }
   function exportJSON() {
