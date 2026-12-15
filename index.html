@@ -466,9 +466,9 @@ button.pill { cursor: pointer; }
         </div>
 
         <div id="card-carga" class="stack">
-          <div><label class="lbl" for="produto">Produto *</label><select class="field" id="produto"></select></div>
-          <div><label class="lbl" for="model">Modelo *</label><select class="field" id="model"></select><input class="field" type="text" id="model-txt" placeholder="Modelo (esta categoria não tem lista)" autocomplete="off" hidden></div>
-          <div><label class="lbl" for="chassis">Chassi do equipamento *</label><input class="field" type="text" id="chassis" placeholder="Ex: 1BM6110J..." style="text-transform:uppercase" autocomplete="off"></div>
+          <div id="w-produto"><label class="lbl" for="produto">Produto *</label><select class="field" id="produto"></select></div>
+          <div id="w-model"><label class="lbl" for="model">Modelo *</label><select class="field" id="model"></select><input class="field" type="text" id="model-txt" placeholder="Modelo (esta categoria não tem lista)" autocomplete="off" hidden></div>
+          <div id="w-chassis"><label class="lbl" for="chassis">Chassi do equipamento *</label><input class="field" type="text" id="chassis" placeholder="Ex: 1BM6110J..." style="text-transform:uppercase" autocomplete="off"></div>
         </div>
 
         <div id="notas-wrap">
@@ -816,6 +816,7 @@ button.pill { cursor: pointer; }
   const cnpjOf = (loja) => { const x = BASE.pag.find((p) => p[0] === loja); return x ? x[1] : ''; };
   const VEICS = ['MUNCK', 'BITRUCK', 'PRANCHA P2', 'PRANCHA P3', 'PRANCHA P4', 'CARRETA DE TREINAMENTO', 'BAÚ PIAUÍ', 'BAÚ BAHIA'];
   const VEIC_PLATE = { 'RDR-3J65': 'BAÚ PIAUÍ', 'PKS-9468': 'BAÚ BAHIA', 'QTV-3A06/TREINAMENTO': 'CARRETA DE TREINAMENTO', 'QTV-3A06/PRANCHA P3': 'PRANCHA P3', 'RPK-3J04': 'PRANCHA P4', 'THH-4D83': 'BITRUCK', 'THC-8H45': 'BITRUCK', 'SKC-5B16': 'MUNCK', 'RPM-3C77': 'MUNCK' };
+  const modoCarga = (pl) => { const v = veicDe(pl); return /^CARRETA/.test(v) ? 'carreta' : /^BA[ÚU]/.test(v) ? 'bau' : ''; }; // carreta de treinamento não transporta nada; baú só leva peças
   const veicDe = (pl) => { const k = (x) => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); const a = k(pl); const f = Object.keys(VEIC_PLATE).find((x) => k(x) === a); return f ? VEIC_PLATE[f] : ''; };
   const LANC_F = [['', 'Todos'], ['pendente', 'Pendentes'], ['falta', 'Falta completar'], ['conferido', 'Conferidos'], ['lancado', 'Lançados'], ['editado', 'Editados após lançamento']];
   const lancOf = (r) => r.lancStatus || '';
@@ -981,6 +982,17 @@ button.pill { cursor: pointer; }
     fillSelect('model', noProd ? 'Escolha o produto antes' : 'Escolha o modelo', withCur(mlist, S.form.modelo), S.form.modelo);
     if (!ml.length) $('model-txt').value = S.form.modelo || $('model-txt').value;
     if (S.form.plate && !S.form.tipoVeic) S.form.tipoVeic = veicDe(S.form.plate);
+    { const md = modoCarga(S.form.plate);
+      $('card-carga').hidden = md === 'carreta';
+      if (md === 'carreta') { S.form.produto = ''; S.form.modelo = ''; $('model-txt').value = ''; $('chassis').value = ''; }
+      if (md === 'bau') {
+        S.form.produto = 'PEÇAS';
+        $('produto').innerHTML = '<option value="PEÇAS" selected>PEÇAS</option>';
+        $('model').hidden = true; $('model-txt').hidden = false; $('model-txt').placeholder = 'Modelo (escreva livremente)'; $('model-txt').value = S.form.modelo || $('model-txt').value;
+        $('chassis').value = '';
+      }
+      $('w-chassis').hidden = md === 'bau';
+    }
     fillSelect('tipo-veic', 'Escolha o tipo de veículo', VEICS.concat(S.form.tipoVeic && VEICS.indexOf(S.form.tipoVeic) < 0 ? [S.form.tipoVeic] : []), S.form.tipoVeic);
     chipGroup('dept-chips', uniq(S.lists.depts.concat(S.form.dept)), S.form.dept, 'dept', false);
     $('origin-list').innerHTML = uniq(recs.map((r) => r.origin)).slice(0, 40).map((v) => '<option value="' + esc(v) + '">').join('');
@@ -1087,9 +1099,10 @@ button.pill { cursor: pointer; }
     if (!draft) {
       const vazio = String(S.form.produto || '').toUpperCase() === 'VAZIO', mod = !$('model').hidden ? S.form.modelo : $('model-txt').value.trim();
       const falta = (msg, id) => { toast(msg, 'error'); const el = $(id); if (el && el.focus) el.focus(); return true; };
-      if (!S.form.produto) return falta('Escolha o produto.', 'produto');
-      if (!vazio && !mod) return falta('Escolha o modelo.', !$('model').hidden ? 'model' : 'model-txt');
-      if (!vazio && !$('chassis').value.trim()) return falta('Informe o chassi do equipamento.', 'chassis');
+      const md = modoCarga(S.form.plate);
+      if (md !== 'carreta' && !S.form.produto) return falta('Escolha o produto.', 'produto');
+      if (!md && !vazio && !mod) return falta('Escolha o modelo.', !$('model').hidden ? 'model' : 'model-txt');
+      if (!md && !vazio && !$('chassis').value.trim()) return falta('Informe o chassi do equipamento.', 'chassis');
     }
     if (S.attBusy > 0) return toast('Aguarde o envio dos anexos terminar.', 'info');
     if (draft) { if (!$('trip-date').value) return toast('Preencha a data.', 'error'); }
@@ -1257,7 +1270,7 @@ button.pill { cursor: pointer; }
       ['KM (saída → chegada = total)', (r.kmStart !== '' && r.kmStart != null ? r.kmStart : '—') + ' → ' + (r.kmEnd !== '' && r.kmEnd != null ? r.kmEnd : '—') + ' = ' + (r.kmDriven !== '' && r.kmDriven != null ? r.kmDriven : '—') + ' km'],
       ['Local de coleta → endereço de entrega', (r.origin || '—') + ' → ' + (r.destination || '—')],
       ['Nota fiscal e valor', nf],
-      ['Produto e modelo', [r.produto, r.model].filter(Boolean).join(' • ') || '—']
+      ['Produto e modelo', modoCarga(r.plate) === 'carreta' ? 'não transporta carga' : ([r.produto, r.model].filter(Boolean).join(' • ') || '—')]
     ];
   }
   const brlPlain = (v) => 'R$ ' + (Number(v) || 0).toFixed(2).replace('.', ',');
@@ -1379,7 +1392,7 @@ button.pill { cursor: pointer; }
     const km = Number(r.kmDriven) || 0, cat = String(r.categoria || '').toUpperCase(), carregado = !!r.produto && String(r.produto).toUpperCase() !== 'VAZIO';
     let vkm = t.ent;
     if (!t.corrido) { if (cat === 'DESLOCAMENTO') vkm = t.des; else if (cat === 'RETORNO') vkm = carregado ? t.ret : 0; }
-    let kmCob = r2(vkm * km); if (!t.corrido && vkm === t.ent && km > 0 && km <= FRETE_MIN_KM) kmCob = Math.max(kmCob, FRETE_MIN); // prancha e bitruck: frete mínimo até 134 km, acima disso corrido
+    let kmCob = r2(vkm * km); if (!t.corrido && vkm === t.ent && cat && km > 0 && km <= FRETE_MIN_KM) kmCob = Math.max(kmCob, FRETE_MIN); // prancha e bitruck: frete mínimo até 134 km, acima disso corrido; só com categoria preenchida (viagens antigas sem categoria não mudam)
     const horas = r2(minsOf(r.munckTotal) / 60), nf = Number(r.valorNf) || 0;
     const seguro = r2(nf * PCT_SEGURO), munck = r2(horas * HR_MUNCK), frete = kmCob;
     return { vkm, kmCob, horas, vhr: HR_MUNCK, pct: PCT_SEGURO, frete, seguro, munck, total: r2(munck + seguro + frete) };
