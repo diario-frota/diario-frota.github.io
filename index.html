@@ -816,6 +816,7 @@ button.pill { cursor: pointer; }
   const cnpjOf = (loja) => { const x = BASE.pag.find((p) => p[0] === loja); return x ? x[1] : ''; };
   const VEICS = ['MUNCK', 'BITRUCK', 'PRANCHA P2', 'PRANCHA P3', 'PRANCHA P4', 'CARRETA DE TREINAMENTO', 'BAÚ PIAUÍ', 'BAÚ BAHIA'];
   const VEIC_PLATE = { 'RDR-3J65': 'BAÚ PIAUÍ', 'PKS-9468': 'BAÚ BAHIA', 'QTV-3A06/TREINAMENTO': 'CARRETA DE TREINAMENTO', 'QTV-3A06/PRANCHA P3': 'PRANCHA P3', 'RPK-3J04': 'PRANCHA P4', 'THH-4D83': 'BITRUCK', 'THC-8H45': 'BITRUCK', 'SKC-5B16': 'MUNCK', 'RPM-3C77': 'MUNCK' };
+  const veicDe = (pl) => { const k = (x) => String(x || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); const a = k(pl); const f = Object.keys(VEIC_PLATE).find((x) => k(x) === a); return f ? VEIC_PLATE[f] : ''; };
   const LANC_F = [['', 'Todos'], ['pendente', 'Pendentes'], ['conferido', 'Conferidos'], ['lancado', 'Lançados'], ['editado', 'Editados após lançamento']];
   const lancOf = (r) => r.lancStatus || '';
   const lancTxt = (r) => { const d = r.lancAt ? new Date(r.lancAt) : null; const dt = d ? (('0' + d.getDate()).slice(-2) + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + ' ' + ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2)) : ''; return (r.lancStatus === 'lancado' ? 'Lançado na planilha' : 'Conferido') + (r.lancBy ? ' por ' + r.lancBy : '') + (dt ? ' em ' + dt : ''); };
@@ -944,7 +945,7 @@ button.pill { cursor: pointer; }
   function chipGroup(id, items, sel, kind, plate) {
     $(id).innerHTML = '<select class="field' + (plate ? ' plate-sel' : '') + '" data-pick="' + kind + '" aria-label="' + kind + '"><option value="">Escolha</option>' + items.map((v) => '<option value="' + esc(v) + '"' + (v === sel ? ' selected' : '') + '>' + esc(v) + '</option>').join('') + '</select>';
   }
-  function doPick(kind, v) { S.form[kind] = v; if (kind === 'pagador') S.pagOpen = false; if (kind === 'plate' && VEIC_PLATE[v]) S.form.tipoVeic = VEIC_PLATE[v]; if (kind === 'plate') { S.kmAuto = S.kmAuto || !$('km-start').value; suggestKm(); } renderFormOptions(); }
+  function doPick(kind, v) { S.form[kind] = v; if (kind === 'pagador') S.pagOpen = false; if (kind === 'plate' && veicDe(v)) S.form.tipoVeic = veicDe(v); if (kind === 'plate') { S.kmAuto = S.kmAuto || !$('km-start').value; suggestKm(); } renderFormOptions(); }
   const PLACAS_MUNCK = ['RPM-3C77', 'SKC-5B16', 'THH-4D83'];
   function renderFormOptions() {
     const recs = allRecords();
@@ -1372,7 +1373,7 @@ button.pill { cursor: pointer; }
   const r2 = (n) => Math.round(n * 100) / 100;
   function calcFrete(r) {
     if (!S.admin) return null; // valores só para administradores
-    const t = TAB[tabKey(r.tipoVeic || VEIC_PLATE[r.plate])]; if (!t) return null;
+    const t = TAB[tabKey(r.tipoVeic || veicDe(r.plate))]; if (!t) return null;
     const km = Number(r.kmDriven) || 0, cat = String(r.categoria || '').toUpperCase(), carregado = !!r.produto && String(r.produto).toUpperCase() !== 'VAZIO';
     let vkm = t.ent;
     if (!t.corrido) { if (cat === 'DESLOCAMENTO') vkm = t.des; else if (cat === 'RETORNO') vkm = carregado ? t.ret : 0; }
@@ -1391,7 +1392,7 @@ button.pill { cursor: pointer; }
     const q = (v) => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
     const num = (v) => String(v == null ? '' : v).replace('.', ',');
     const my = (d) => { const m = /^(\d{4})-(\d{2})/.exec(d || ''); return m ? m[2] + '/' + m[1] : ''; };
-    const rows = recs.map((r) => [r.numero, r.driverName, r.plate, r.origin, r.tipoEnt, cnpjOf(r.pagador) || r.pagador, r.dept, fmtBR(r.embarkDate), my(r.embarkDate), '', r.categoria, r.produto, r.model, r.chassis, r.invoice, num(r.valorNf), r.destination, num(r.kmStart), num(r.kmEnd), num(r.kmDriven), r.tipoVeic || VEIC_PLATE[r.plate] || '']
+    const rows = recs.map((r) => [r.numero, r.driverName, r.plate, r.origin, r.tipoEnt, cnpjOf(r.pagador) || r.pagador, r.dept, fmtBR(r.embarkDate), my(r.embarkDate), '', r.categoria, r.produto, r.model, r.chassis, r.invoice, num(r.valorNf), r.destination, num(r.kmStart), num(r.kmEnd), num(r.kmDriven), r.tipoVeic || veicDe(r.plate) || '']
       .concat(val ? ((c) => c ? [c.vkm, c.kmCob, c.horas, c.vhr, c.pct, c.frete, c.seguro, c.munck, c.total].map(num) : ['', '', '', '', '', '', '', '', ''])(calcFrete(r)) : [])
       .map(q).join(';'));
     saveFile('planilha-diario-de-bordo_' + todayISO() + '.csv', '\ufeff' + [head.map(q).join(';')].concat(rows).join('\r\n'), 'text/csv;charset=utf-8', 'Planilha baixada!');
