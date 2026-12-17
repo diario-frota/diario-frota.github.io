@@ -1199,7 +1199,7 @@ button.pill { cursor: pointer; }
   }
 
   /* ---------- anexos ---------- */
-  const MAX_ATT = 8, MAX_BYTES = 8 * 1024 * 1024;
+  const MAX_ATT = 15, MAX_BYTES = 8 * 1024 * 1024;
   const blobToDataURL = (b) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(b); });
   const loadImage = (file) => new Promise((res, rej) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); res(i); }; i.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); }; i.src = u; });
   async function shrink(file, maxSide, quality) {
