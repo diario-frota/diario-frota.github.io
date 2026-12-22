@@ -403,6 +403,17 @@ button.pill { cursor: pointer; }
           <input class="field" type="number" id="numero-in" inputmode="numeric" min="1" step="1" placeholder="Automático" autocomplete="off">
         </div>
 
+        <div class="row2 keep">
+          <div>
+            <label class="lbl" for="embark-date">Data de coleta *</label>
+            <input class="field" type="date" id="embark-date" required>
+          </div>
+          <div>
+            <label class="lbl" for="trip-date">Data *</label>
+            <input class="field" type="date" id="trip-date" required>
+          </div>
+        </div>
+
         <div id="driver-box" hidden>
           <label class="lbl">Motorista *</label>
           <div id="driver-chips"></div>
@@ -436,6 +447,25 @@ button.pill { cursor: pointer; }
           </div>
         </div>
 
+        <div class="row2 keep">
+          <div>
+            <label class="lbl" for="km-start">KM saída *</label>
+            <input class="field big" type="number" inputmode="decimal" step="0.1" min="0" id="km-start" placeholder="0" required>
+          </div>
+          <div>
+            <label class="lbl" for="km-end">KM chegada *</label>
+            <input class="field big" type="number" inputmode="decimal" step="0.1" min="0" id="km-end" placeholder="0" required>
+          </div>
+        </div>
+        <div class="kmbox" id="km-box"><span class="lbl" style="margin:0">Total KM</span><b id="km-total">0 km</b><span class="hint" id="km-hint"></span></div>
+        <p class="err" id="km-err" hidden>O KM de chegada não pode ser menor que o de saída.</p>
+
+        <div id="qtd-wrap" hidden>
+          <label class="lbl" for="qtd">Quantas máquinas está transportando? *</label>
+          <select class="field" id="qtd"></select>
+          <span class="hint" id="maq-total"></span>
+        </div>
+
         <div class="adm-only" hidden>
           <label class="lbl" for="tipo-ent">Tipo de entrega <span class="tag-adm">ADM</span></label>
           <select class="field" id="tipo-ent"></select>
@@ -451,27 +481,12 @@ button.pill { cursor: pointer; }
           <div id="dept-chips"></div>
         </div>
 
-        <div class="row2 keep">
-          <div>
-            <label class="lbl" for="embark-date">Data de coleta *</label>
-            <input class="field" type="date" id="embark-date" required>
-          </div>
-          <div>
-            <label class="lbl" for="trip-date">Data *</label>
-            <input class="field" type="date" id="trip-date" required>
-          </div>
-        </div>
-
         <div class="adm-only" hidden>
           <label class="lbl" for="categoria">Categoria <span class="tag-adm">ADM</span></label>
           <select class="field" id="categoria"></select>
         </div>
 
-        <div id="qtd-wrap" hidden>
-          <label class="lbl" for="qtd">Quantas máquinas está transportando? *</label>
-          <select class="field" id="qtd"></select>
-          <span class="hint" id="maq-total"></span>
-        </div>
+        <div id="m1-adm" class="stack" hidden><div class="mq-top mq-top1"><span id="m1-title">Máquina 1</span></div></div>
 
         <div id="card-carga" class="stack">
           <div id="w-produto"><label class="lbl" for="produto">Produto *</label><select class="field" id="produto"></select></div>
@@ -495,18 +510,6 @@ button.pill { cursor: pointer; }
           <input class="field" type="text" id="valor-nf-view" readonly tabindex="-1" placeholder="0,00" style="font-weight:800">
         </div>
 
-        <div class="row2 keep">
-          <div>
-            <label class="lbl" for="km-start">KM saída *</label>
-            <input class="field big" type="number" inputmode="decimal" step="0.1" min="0" id="km-start" placeholder="0" required>
-          </div>
-          <div>
-            <label class="lbl" for="km-end">KM chegada *</label>
-            <input class="field big" type="number" inputmode="decimal" step="0.1" min="0" id="km-end" placeholder="0" required>
-          </div>
-        </div>
-        <div class="kmbox" id="km-box"><span class="lbl" style="margin:0">Total KM</span><b id="km-total">0 km</b><span class="hint" id="km-hint"></span></div>
-        <p class="err" id="km-err" hidden>O KM de chegada não pode ser menor que o de saída.</p>
 
         <div id="card-munck" class="stack" hidden>
           <label class="lbl">Operação Munck <span class="hint">(HH:MM)</span></label>
@@ -526,14 +529,6 @@ button.pill { cursor: pointer; }
           </div>
         </div>
 
-        <div class="adm-only" hidden style="padding:12px;border-radius:10px;background:var(--brand-soft);font-size:13px;line-height:1.5"><b>Atenção: o valor do frete depende do que for lançado.</b><br>
-          • <b>Categoria</b> (Entrega, Deslocamento ou Retorno): nos bitrucks e nas pranchas ela define o preço do km. Sem categoria, o app cobra como Entrega.<br>
-          • <b>KM de saída e de chegada</b>: o total rodado multiplica o valor do km.<br>
-          • <b>Placa</b>: define o tipo de veículo e a tarifa.<br>
-          • <b>Valor da nota fiscal</b>: gera o seguro (0,06%).<br>
-          • <b>Horas de Munck</b>: só nas placas RPM-3C77, SKC-5B16 e THH-4D83 (R$ 350 por hora).<br>
-          • <b>Produto VAZIO</b> no retorno: o retorno não é cobrado.<br>
-          Confira esses itens antes de marcar como Conferido.</div>
       </div>
 
       <div class="card stack">
@@ -817,7 +812,7 @@ button.pill { cursor: pointer; }
     return true;
   }
   const isOpen = (r) => r.status === 'andamento';
-  const needsCompl = (r) => !isOpen(r) && (!r.tipoEnt || !r.pagador || !r.categoria || !r.dept);
+  const needsCompl = (r) => !isOpen(r) && (!r.tipoEnt || !r.pagador || !r.categoria || !r.dept || (r.maquinas || []).some((m) => !m.tipoEnt || !m.pagador || !m.categoria || !m.dept));
   const BASE = {"tipos": ["ENTREGA CLIENTE", "COLETA DE USADOS", "TRANSFERÊNCIA", "CHICO", "DEMONSTRAÇÃO", "DEVOLUÇÃO", "OFICINA", "COMPRA DE NOVOS", "FEIRAS E EVENTOS", "CORTESIA", "MANUTENÇÃO", "LIXO", "TREINAMENTO", "PATRIMONIO"], "cats": ["CA", "DB", "DN", "CARRO", "PV", "IMP", "TR", "PC", "CP", "PL", "PEÇAS", "JDC", "GATTOR", "DESLOCAMENTO", "LIXO", "TELEHANDLER", "RETORNO", "SERVIÇO DE MUNCK"], "pag": [["TERESINA - LINHA VERDE", "40.512.337/0017-60"], ["ROSÁRIO / CORRENTINA - LINHA VERDE", "40.512.337/0004-45"], ["RODA VELHA / SÃO DESIDÉRIO - LINHA VERDE", "40.512.337/0006-07"], ["LEM - LINHA VERDE", "40.512.337/0001-00"], ["BARREIRAS - LINHA VERDE", "40.512.337/0002-83"], ["FORMOSA RO RIO PRETO - LINHA VERDE", "40.512.337/0007-98"], ["BOM JESUS - LINHA VERDE", "40.512.337/0003-64"], ["URUÇUI - LINHA VERDE", "40.512.337/0008-79"], ["BAIXA GRANDE DO RIBEIRO - LINHA VERDE", "40.512.337/0009-50"], ["AGROSUL LEM LINHA AMARELA", "40.512.337/0010-93"], ["AGROSUL BOM JESUS LINHA AMARELA", "40.512.337/0014-17"], ["AGROSUL CORRENTINA LINHA AMARELA", "40.512.337/0011-74"], ["AGROSUL SÃO DESIDÉRIO LINHA AMARELA", "40.512.337/0012-55"], ["AGROSUL FORMOSA LINHA AMARELA", "40.512.337/0013-36"], ["TERESINA LINHA AMARELA", "40.512.337/0016-89"]], "prod": {"TRATOR": ["TR JARDIM", "TR 3", "TR 5", "CARRO", "TR 6", "TR 7", "TR 8", "TR 9", "TR CASE", "TR VALTRA", "TR NEW HOLLAND", "TR MASSEY", "TR FENDT", "GATTOR", "OUTROS"], "COLHEITADEIRA": ["CA S5", "CA S", "CA S7", "CA X9", "CA STS", "CA VALTRA", "CA CASE", "CA NEW HOLAND", "CA FENDT", "CA MASSEY", "CA CLAAS", "OUTROS"], "PLATAFORMA": ["PC F", "PC FD", "PC HD", "PC RDF", "PC MILHO", "PC VALTRA", "PC CASE", "PC NEW HOLLAND", "PC MASSEY", "PC FENDT", "PC CLAAS", "OUTROS"], "PLANTADEIRA": ["PL 1100", "PL 2100", "PL 3100", "PL DB", "PL CASE", "PL VALTRA", "PL MACANUCA", "PL JUMIL", "PL STARA", "PL HORSCH", "OUTROS"], "COTTON": ["CP C6", "CP C7", "COTTON", "OUTROS"], "PULVERIZADOR": ["PV M4000", "PV 4730", "PV 4630", "PV 400R", "DN 4000", "DN", "PV PLA", "PV CASE", "PV VALTRA", "PV NEW HOLLAND", "PV FENDT", "PV 230M", "OUTROS"], "IMPLEMENTO": ["IMPLEMENTOS", "OUTROS"], "LINHA AMARELA": ["MOTONIVELADORA", "PÁ CARREGADEIRA", "RETROESCAVADEIRA", "TRATOR DE ESTEIRA", "ESCAVADEIRA", "OUTROS"], "DIVERSOS": ["VAZIO", "LIXO", "TELEHANDLER", "UNIDADE DE COTTON", "DESEMBARQUE / MUNCK", "PEÇAS", "CARRO"]}, "mod": {"TRATOR": ["TR JARDIM", "GATTOR", "TR 3036EN", "TR RELIQUIA", "TR 5060E", "TR 5070E", "TR 5078E", "TR 5080E", "TR 5080EN", "TR 5090E", "TR 6100J", "TR 6115J", "TR 6125J", "TR 6135J", "TR 6145J", "TR 6150J", "TR 6150M", "TR 6165J", "TR 6170J", "TR 6170M", "TR 6190J", "TR 6190M", "TR 6210J", "TR 6210M", "TR 7200J", "TR 7210J", "TR 7215J", "TR 7225J", "TR 7230M", "TR 7715", "TR 7815", "TR 8250R", "TR 8270R", "TR 8295R", "TR 8320R", "TR 8335R", "TR 8345R", "TR 8370R", "TR 8400R", "TR 8410R", "TR 9440", "TR 9490", "TR 9540", "TR 9590", "TR 9620", "TR 9640", "TR 9RX", "TR CASE", "TR VALTRA", "TR MASSEY", "TR NEW HOLLAND", "TR FENDT", "COLHEITADEIRA", "CA 9650", "CA 9670", "CA 9750", "CA 9770", "CA S400", "CA S440", "CA S500", "CA S550", "CA S660", "CA S670", "CA S680", "CA S690", "CA S760", "CA S770", "CA S780", "CA S790", "CA S7 700", "CA S7 800", "CA S7 900", "CA X9", "CA CASE", "CA VALTRA", "CA FENDT", "CA IDEAL", "CA CLAAS", "CA NEW HOLLAND", "PLATAFORMA", "PC 0625", "PC 0630", "PC 0635", "PC 635", "PC 640", "PC 645", "PC 730FD", "PC 735FD", "PC 740FD", "PC 745FD", "PC RDF30", "PC RDF35", "PC RDF40", "PC RDF45", "PC HD50", "PLATAFORMA DE MILHO", "PC  CASE", "PC NEW HOLLAND", "PC MASSEY", "PC FENDT", "PC VALTRA", "PC CLAAS", "PLANTADEIRA", "PL 1109", "PL 1113", "PL 1213", "PL 2115", "PL 2117", "PL 2122", "PL 2126", "PL 2130", "PL 2134", "PL DB40", "PL DB50", "PL DB74", "PL DB90", "PL 3123", "PL 3127", "PL 3131", "LINHAS", "PL CASE", "PL VALTRA", "PL MACANUCA", "PL JUMIL", "PL STARA", "PL HORSCH", "COTTON", "CP 9986", "CP 9996", "CP 7660", "CP 7760", "CP C690", "CP C770", "PULVERIZADOR", "PV M4025", "PV M4030", "PV M4040", "PV 230", "PV PLA 125", "PV 400R", "PV 4630", "PV 4730", "DN 4040", "DN 400R", "DRY BOX", "PV MONTANA", "PV JACTO", "PV CASE", "PV VALTRA", "PV NEW HOLLAND", "PV FENDT", "IMPLEMENTO", "ATOMIZADOR", "ARADO", "CAÇAMBA", "CAIXA SEMEADORA", "CALCAREADEIRA", "CONJUNTO FRONTAL", "CARRETA AGRICOLA", "CARRETA PLATAFORMA", "CARRETA", "CARRETA GRANELEIRA", "COLHEDORA DE FORRAGEM", "CONCHA DIANTEIRA", "DISTRIBUIDOR", "DEBULHADOR", "DESCOMPACTADOR", "EMBUTIDORA", "EMPILHADOR DE PALLET", "EXTRATORA", "ESCARIFICADOR", "EXTESÃO DE CHASSI", "GUINCHO BIG BAG", "GARFO AGRICOLA", "GRADE ARADORA", "GRADE NIVELADORA", "KIT ALTINA", "KIT TRANSPORTABILIDADE", "LAMINA FRONTAL", "PA HRIDRÁULICA", "PAMPER", "PEFURADOR DE SOLO", "PLAINA", "PV DE SUCO", "PV ARRASTO", "ROÇADEIRA", "TANDEM", "TANQUE INOCULANTE", "TERRACIADOR", "TRICHA", "VAGÃO FORRAGEIRO", "OUTROS", "LINHA AMARELA", "PÁ CARREGADEIRA", "PÁ CARREGADEIRA 444G", "PÁ CARREGADEIRA 524P", "PÁ CARREGADEIRA 544P", "PÁ CARREGADEIRA 624P", "PÁ CARREGADEIRA 644P", "PÁ CARREGADEIRA 724P", "PÁ CARREGADEIRA 744P", "PÁ CARREGADEIRA 744K III", "PÁ CARREGADEIRA 824L", "PÁ CARREGADEIRA 824K II", "PÁ CARREGADEIRA 844P", "ESCAVADEIRA", "ESCAVADEIRA E215C EVO", "MOTONIVELADORA", "MOTONIVELADORA GR1803BR", "MOTONIVELADORA GR1905BR", "MOTONIVELADORA 673SL", "RETROESCAVADEIRA", "RETROESCAVADEIRA 580N", "RETROESCAVADEIRA 580N S2", "RETROESCAVADEIRA B80C", "RETROESCAVADEIRA B95C", "RETROESCAVADEIRA B110C", "TRATOR DE ESTEIRA", "TRATOR DE ESTEIRA 1150L", "TRATOR DE ESTEIRA 1650L", "TRATOR DE ESTEIRA 2050M", "VAZIO", "LIXO", "TELEHANDLER", "CARRO", "UNIDADE DE COTTON", "DESEMBARQUE / MUNCK", "PEÇAS", "TR 8230", "TR 8260R", "TR 8540", "PV 230M", "TR 5075", "TR 3041"], "COLHEITADEIRA": ["CA 9650", "CA 9670", "CA 9750", "CA 9770", "CA S400", "CA S440", "CA S500", "CA S550", "CA S660", "CA S670", "CA S680", "CA S690", "CA S760", "CA S770", "CA S780", "CA S790", "CA S7 700", "CA S7 800", "CA S7 900", "CA X9", "CA CASE", "CA VALTRA", "CA FENDT", "CA IDEAL", "CA CLAAS", "CA NEW HOLLAND", "OUTROS"], "PLATAFORMA": ["PC 0625", "PC 0630", "PC 0635", "PC 635", "PC 640", "PC 645", "PC 730FD", "PC 735FD", "PC 740FD", "PC 745FD", "PC RDF30", "PC RDF35", "PC RDF40", "PC RDF45", "PC HD50", "PC  CASE", "PC NEW HOLLAND", "PC MASSEY", "PC FENDT", "PC VALTRA", "PC CLAAS", "OUTROS"], "PLANTADEIRA": ["PL 1109", "PL 1113", "PL 1213", "PL 2115", "PL 2117", "PL 2122", "PL 2126", "PL 2130", "PL 2134", "PL DB40", "PL DB50", "PL DB74", "PL DB90", "PL 3123", "PL 3127", "PL 3131", "PL CASE", "PL VALTRA", "PL MACANUCA", "PL JUMIL", "PL STARA", "PL HORSCH", "OUTROS"], "COTTON": ["CP 9986", "CP 9996", "CP 7660", "CP 7760", "CP C690", "CP C770", "OUTROS"], "PULVERIZADOR": ["PV M4025", "PV M4030", "PV M4040", "PV 230", "PV PLA 125", "PV 400R", "PV 4630", "PV 4730", "DN 4040", "DN 400R", "DRY BOX", "PV MONTANA", "PV JACTO", "PV CASE", "PV VALTRA", "PV NEW HOLLAND", "PV FENDT", "OUTROS"], "IMPLEMENTO": ["ATOMIZADOR", "ARADO", "CAÇAMBA", "CAIXA SEMEADORA", "CALCAREADEIRA", "CONJUNTO FRONTAL", "CARRETA AGRICOLA", "CARRETA PLATAFORMA", "CARRETA", "CARRETA GRANELEIRA", "COLHEDORA DE FORRAGEM", "CONCHA DIANTEIRA", "DISTRIBUIDOR", "DEBULHADOR", "DESCOMPACTADOR", "EMBUTIDORA", "EMPILHADOR DE PALLET", "EXTRATORA", "ESCARIFICADOR", "EXTESÃO DE CHASSI", "GUINCHO BIG BAG", "GARFO AGRICOLA", "GRADE ARADORA", "GRADE NIVELADORA", "KIT ALTINA", "LAMINA FRONTAL", "PA HRIDRÁULICA", "PAMPER", "PEFURADOR DE SOLO", "PLAINA", "PULVERIZADOR", "PV DE SUCO", "PV ARRASTO", "ROÇADEIRA", "TANDEM", "TANQUE INOCULANTE", "TERRACIADOR", "TRICHA", "VAGÃO FORRAGEIRO", "OUTROS"]}};
   const FAM_CAT = { CA: 'COLHEITADEIRA', TR: 'TRATOR', PC: 'PLATAFORMA', PL: 'PLANTADEIRA', DB: 'PLANTADEIRA', CP: 'COTTON', PV: 'PULVERIZADOR', DN: 'PULVERIZADOR', IMP: 'IMPLEMENTO', JDC: 'LINHA AMARELA' };
   const famOf = (c) => (c ? (FAM_CAT[c] || 'DIVERSOS') : '');
@@ -1076,25 +1071,48 @@ button.pill { cursor: pointer; }
     $('qtd-wrap').hidden = md !== ''; $('maq-wrap').hidden = md !== '';
     if (md !== '') { S.form.qtd = 1; S.form.maquinas = []; }
     const n = Math.max(1, Math.min(12, +S.form.qtd || 1)); S.form.qtd = n;
-    while (S.form.maquinas.length < n - 1) S.form.maquinas.push({ categoria: '', produto: '', modelo: '', chassi: '' });
+    while (S.form.maquinas.length < n - 1) S.form.maquinas.push({ tipoEnt: '', pagador: '', dept: '', categoria: '', produto: '', modelo: '', chassi: '' });
     if (S.form.maquinas.length > n - 1) S.form.maquinas.length = n - 1;
     $('qtd').innerHTML = Array.from({ length: 12 }, (_, k) => '<option value="' + (k + 1) + '"' + (k + 1 === n ? ' selected' : '') + '>' + (k + 1) + (k ? ' máquinas' : ' máquina') + '</option>').join('');
     const opt = (list, cur, ph) => '<option value="">' + ph + '</option>' + (cur && !list.some((x) => x.toLowerCase() === cur.toLowerCase()) ? [cur].concat(list) : list).map((v) => '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(v) + '</option>').join('');
+    const nomeLoja = (x) => x.replace(/\s*-?\s*LINHA (VERDE|AMARELA)\s*/i, '').trim(), linhaDe = (x) => (/AMARELA/i.test(x) ? 'Linha amarela' : 'Linha verde');
+    const pagOpts = (cur) => '<option value="">Escolha o pagador</option>' + ['Linha verde', 'Linha amarela'].map((g) => '<optgroup label="' + g + '">' + BASE.pag.map((x) => x[0]).filter((x) => linhaDe(x) === g).map((x) => '<option value="' + esc(x) + '"' + (x === cur ? ' selected' : '') + '>' + esc(nomeLoja(x)) + '</option>').join('') + '</optgroup>').join('');
+    const adm = (i, m) => S.admin ? '<div class="adm-only" style="display:grid;gap:8px"><div><label class="lbl">Tipo de entrega <span class="tag-adm">ADM</span></label><select class="field mq-te" data-i="' + i + '">' + opt(BASE.tipos, m.tipoEnt, 'Escolha o tipo') + '</select></div>' +
+      '<div><label class="lbl">Pagador do frete <span class="tag-adm">ADM</span> <span class="hint">' + (m.pagador ? 'CNPJ ' + esc(cnpjOf(m.pagador) || '—') : '') + '</span></label><select class="field mq-pg" data-i="' + i + '">' + pagOpts(m.pagador) + '</select></div>' +
+      '<div><label class="lbl">Departamento <span class="tag-adm">ADM</span></label><select class="field mq-dp" data-i="' + i + '">' + opt(uniq(S.lists.depts.concat(m.dept)).filter(Boolean), m.dept, 'Escolha o departamento') + '</select></div>' +
+      '<div><label class="lbl">Categoria <span class="tag-adm">ADM</span></label><select class="field mq-ct" data-i="' + i + '">' + opt(BASE.cats, m.categoria, 'Escolha a categoria') + '</select></div></div>' : '';
     $('maqs').innerHTML = mq.map((m, i) => {
-      const ff = S.form.categoria ? famOf(S.form.categoria) : '', fams = Object.keys(BASE.prod).sort((a, b) => (a === ff ? -1 : 0) - (b === ff ? -1 : 0)), ml0 = BASE.mod[MQ_FAM(m.produto)] || [], tk = (m.produto || '').split(' ').slice(1).join(' ').replace(/\d{2}$/, ''), mm = tk ? ml0.filter((x) => x.split(' ').slice(1).join(' ').startsWith(tk)) : [], ml = mm.length && mm.length < ml0.length ? mm.concat(ml0.filter((x) => mm.indexOf(x) < 0)) : ml0;
-      const prodHTML = '<option value="">Escolha o produto</option>' + fams.map((f) => '<optgroup label="' + esc(f.charAt(0) + f.slice(1).toLowerCase()) + '">' + BASE.prod[f].map((p) => '<option value="' + esc(p) + '"' + (p === m.produto ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</optgroup>').join('');
+      const cat = m.categoria, fams = Object.keys(BASE.prod), ff = cat ? famOf(cat) : '';
+      const mlFam = BASE.mod[MQ_FAM(m.produto)] || [], ml0 = cat === 'DB' ? DB_LIST : mlFam, tk = (m.produto || '').split(' ').slice(1).join(' ').replace(/\d{2}$/, ''), mm = tk ? ml0.filter((x) => x.split(' ').slice(1).join(' ').startsWith(tk)) : [], ml = mm.length && mm.length < ml0.length ? mm.concat(ml0.filter((x) => mm.indexOf(x) < 0)) : ml0;
+      const pl = cat ? prodsOf(cat) : null;
+      const prodHTML = cat ? opt(pl, m.produto, 'Escolha o produto') : '<option value="">Escolha o produto</option>' + fams.map((f) => '<optgroup label="' + esc(f.charAt(0) + f.slice(1).toLowerCase()) + '">' + BASE.prod[f].map((p) => '<option value="' + esc(p) + '"' + (p === m.produto ? ' selected' : '') + '>' + esc(p) + '</option>').join('') + '</optgroup>').join('');
       const vazio = String(m.produto || '').toUpperCase() === 'VAZIO';
-      return '<div class="mq"><div class="mq-top"><span>Máquina ' + (i + 2) + ' de ' + n + '</span></div>' +
+      return '<div class="mq"><div class="mq-top"><span>Máquina ' + (i + 2) + ' de ' + n + '</span></div>' + adm(i, m) +
         '<div><label class="lbl">Produto *</label><select class="field mq-prod" data-i="' + i + '">' + prodHTML + '</select></div>' +
         (vazio ? '' : '<div><label class="lbl">Modelo *</label>' + (ml.length ? '<select class="field mq-mod" data-i="' + i + '">' + opt(ml, m.modelo, m.produto ? 'Escolha o modelo' : 'Escolha o produto antes') + '</select>' : '<input class="field mq-modtxt" type="text" data-i="' + i + '" placeholder="Modelo (escreva livremente)" autocomplete="off" value="' + esc(m.modelo) + '">') + '</div>' +
           '<div><label class="lbl">Chassi do equipamento *</label><input class="field mq-ch" type="text" data-i="' + i + '" placeholder="Ex: 1BM6110J..." style="text-transform:uppercase" autocomplete="off" value="' + esc(m.chassi) + '"></div>') + '</div>';
     }).join('');
+    placeAdm(n > 1 && md === '');
     $('maq-total').textContent = n > 1 ? 'Preencha produto, modelo e chassi de cada uma: a máquina 1 logo abaixo e as outras em seguida.' : '';
+  }
+  const ADM_IDS = ['tipo-ent', 'pagador-chips', 'dept-chips', 'categoria'];
+  let ADM_NODES = null;
+  function placeAdm(multi) {
+    if (!ADM_NODES) ADM_NODES = ADM_IDS.map((id) => { const el = $(id), w = el.closest('.adm-only'); return { w, parent: w.parentNode, next: w.nextSibling }; });
+    const box = $('m1-adm'); box.hidden = !multi;
+    const jaMulti = box.contains(ADM_NODES[0].w);
+    if (multi && !jaMulti) ADM_NODES.forEach((x) => box.appendChild(x.w));
+    if (!multi && jaMulti) ADM_NODES.slice().reverse().forEach((x) => x.parent.insertBefore(x.w, x.next && x.next.parentNode === x.parent ? x.next : null));
+    $('m1-title').textContent = 'Máquina 1 de ' + (S.form.qtd || 1);
   }
   function nMaqForm() { return (S.form.produto && String(S.form.produto).toUpperCase() !== 'VAZIO' ? 1 : 0) + (S.form.maquinas || []).filter((m) => m.produto && String(m.produto).toUpperCase() !== 'VAZIO').length; }
   document.addEventListener('change', (ev) => {
     if (ev.target.id === 'qtd') { S.form.qtd = +ev.target.value || 1; renderMaqs(); return; }
     const t = ev.target; if (!t.classList) return; const i = +t.dataset.i, m = (S.form.maquinas || [])[i]; if (!m) return;
+    if (t.classList.contains('mq-te')) { m.tipoEnt = t.value; return; }
+    if (t.classList.contains('mq-pg')) { m.pagador = t.value; renderMaqs(); return; }
+    if (t.classList.contains('mq-dp')) { m.dept = t.value; return; }
+    if (t.classList.contains('mq-ct')) { m.categoria = t.value; if (t.value && m.produto && prodsOf(t.value).indexOf(m.produto) < 0) { m.produto = ''; m.modelo = ''; } renderMaqs(); return; }
     if (t.classList.contains('mq-prod')) { m.produto = t.value; m.modelo = ''; if (String(t.value).toUpperCase() === 'VAZIO') m.chassi = ''; renderMaqs(); }
     else if (t.classList.contains('mq-mod')) { m.modelo = t.value; }
   });
@@ -1165,7 +1183,7 @@ button.pill { cursor: pointer; }
     const rec = {
       id: S.editing || S.reuseId || newId(), driverName, plate: S.form.plate, dept: S.form.dept, tipoEnt: S.form.tipoEnt, pagador: S.form.pagador, categoria: S.form.categoria, produto: S.form.produto,  valorNf: nv('valor-nf'), tipoVeic: S.form.tipoVeic, embarkDate: $('embark-date').value || '', date: $('trip-date').value,
       numero: S.admin && $('numero-in').value.trim() ? Number($('numero-in').value) : undefined,
-      maquinas: (S.form.maquinas || []).filter((m) => m.produto || m.modelo || m.chassi).map((m) => ({ produto: m.produto || '', modelo: m.modelo || '', chassi: String(m.chassi || '').trim().toUpperCase() })),
+      maquinas: (S.form.maquinas || []).filter((m) => m.produto || m.modelo || m.chassi || m.tipoEnt || m.pagador || m.dept || m.categoria).map((m) => ({ tipoEnt: m.tipoEnt || '', pagador: m.pagador || '', dept: m.dept || '', categoria: m.categoria || '', produto: m.produto || '', modelo: m.modelo || '', chassi: String(m.chassi || '').trim().toUpperCase() })),
       notas: (S.form.notas || []).filter((x) => String(x.n || '').trim()).map((x) => ({ n: String(x.n).trim(), v: parseFloat(x.v) || 0 })), invoice: $('invoice').value.trim(), munckStart: $('munck-start').value, munckEnd: $('munck-end').value, munckTotal: $('munck-total').value.trim(),
       origin: $('origin').value.trim(), destination: $('destination').value.trim(),
       kmStart: nv('km-start'), kmEnd: nv('km-end'), kmDriven: draft ? '' : kmDriven,
@@ -1507,11 +1525,11 @@ button.pill { cursor: pointer; }
     // uma linha por máquina: a 1ª leva tudo; as demais repetem a identificação da viagem e só trazem produto, modelo e chassi (km, valor da nota e frete ficam só na 1ª linha, para não contar em dobro)
     const rows = [];
     recs.forEach((r) => {
-      const maqs = [{ produto: r.produto, modelo: r.model, chassi: r.chassis }].concat((r.maquinas || []).map((m) => ({ produto: m.produto, modelo: m.modelo, chassi: m.chassi })));
+      const maqs = [{ tipoEnt: r.tipoEnt, pagador: r.pagador, dept: r.dept, categoria: r.categoria, produto: r.produto, modelo: r.model, chassi: r.chassis }].concat((r.maquinas || []).map((m) => ({ tipoEnt: m.tipoEnt || r.tipoEnt, pagador: m.pagador || r.pagador, dept: m.dept || r.dept, categoria: m.categoria || r.categoria, produto: m.produto, modelo: m.modelo, chassi: m.chassi })));
       const fr = val ? calcFrete(r) : null;
       maqs.forEach((m, k) => {
         const first = k === 0;
-        const line = [r.numero, r.driverName, r.plate, r.origin, r.tipoEnt, cnpjOf(r.pagador) || r.pagador, r.dept, fmtBR(r.embarkDate), my(r.embarkDate), '', r.categoria, m.produto, m.modelo, m.chassi, r.invoice, first ? num(r.valorNf) : '', r.destination, first ? num(r.kmStart) : '', first ? num(r.kmEnd) : '', first ? num(r.kmDriven) : '', r.tipoVeic || veicDe(r.plate) || '']
+        const line = [r.numero, r.driverName, r.plate, r.origin, m.tipoEnt, cnpjOf(m.pagador) || m.pagador, m.dept, fmtBR(r.embarkDate), my(r.embarkDate), '', m.categoria, m.produto, m.modelo, m.chassi, r.invoice, first ? num(r.valorNf) : '', r.destination, first ? num(r.kmStart) : '', first ? num(r.kmEnd) : '', first ? num(r.kmDriven) : '', r.tipoVeic || veicDe(r.plate) || '']
           .concat(val ? (fr && first ? [fr.vkm, fr.kmCob, fr.horas, fr.vhr, fr.pct, fr.frete, fr.seguro, fr.munck, fr.total].map(num) : ['', '', '', '', '', '', '', '', '']) : []);
         rows.push(line.map(q).join(';'));
       });
@@ -1891,7 +1909,7 @@ button.pill { cursor: pointer; }
       case 'clear-filters': S.f = { period: 'all', from: '', to: '', driver: '', plate: '', dept: '', q: '', open: false, lanc: '' }; $('f-q').value = ''; $('f-from').value = ''; $('f-to').value = ''; S.optSig = ''; render(); break;
       case 'pag-toggle': S.pagOpen = !S.pagOpen; renderFormOptions(); break;
       case 'pick': doPick(d.kind, d.v); break;
-      case 'maq-add': S.form.maquinas = S.form.maquinas || []; S.form.maquinas.push({ categoria: '', produto: '', modelo: '', chassi: '' }); renderMaqs(); break;
+      case 'maq-add': S.form.maquinas = S.form.maquinas || []; S.form.maquinas.push({ tipoEnt: '', pagador: '', dept: '', categoria: '', produto: '', modelo: '', chassi: '' }); renderMaqs(); break;
       case 'maq-del': S.form.maquinas.splice(+d.i, 1); renderMaqs(); break;
       case 'nota-add': S.form.notas.push({ n: '', v: '' }); renderNotas(); break;
       case 'nota-del': S.form.notas.splice(+d.i, 1); renderNotas(); break;
