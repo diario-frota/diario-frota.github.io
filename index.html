@@ -1076,9 +1076,11 @@ button.pill { cursor: pointer; }
     $('qtd').innerHTML = Array.from({ length: 12 }, (_, k) => '<option value="' + (k + 1) + '"' + (k + 1 === n ? ' selected' : '') + '>' + (k + 1) + (k ? ' máquinas' : ' máquina') + '</option>').join('');
     const opt = (list, cur, ph) => '<option value="">' + ph + '</option>' + (cur && !list.some((x) => x.toLowerCase() === cur.toLowerCase()) ? [cur].concat(list) : list).map((v) => '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(v) + '</option>').join('');
     const nomeLoja = (x) => x.replace(/\s*-?\s*LINHA (VERDE|AMARELA)\s*/i, '').trim(), linhaDe = (x) => (/AMARELA/i.test(x) ? 'Linha amarela' : 'Linha verde');
-    const pagOpts = (cur) => '<option value="">Escolha o pagador</option>' + ['Linha verde', 'Linha amarela'].map((g) => '<optgroup label="' + g + '">' + BASE.pag.map((x) => x[0]).filter((x) => linhaDe(x) === g).map((x) => '<option value="' + esc(x) + '"' + (x === cur ? ' selected' : '') + '>' + esc(nomeLoja(x)) + '</option>').join('') + '</optgroup>').join('');
+    const pagBox = (i, cur) => { const c = cur ? (linhaDe(cur) === 'Linha verde' ? 'verde' : 'amarela') : '', open = S.mqPagOpen === i;
+      return '<button type="button" class="pag-trigger ' + c + '" data-act="mq-pag-toggle" data-i="' + i + '" aria-expanded="' + open + '"><span>' + (cur ? esc(nomeLoja(cur)) + ' <small>• ' + linhaDe(cur) + '</small>' : 'Escolha a loja') + '</span><span aria-hidden="true">▾</span></button>' +
+        (open ? '<div class="pag-list">' + ['Linha verde', 'Linha amarela'].map((g) => { const c2 = g === 'Linha verde' ? 'verde' : 'amarela'; return '<div class="pag-grp ' + c2 + '">' + g + '</div>' + BASE.pag.map((x) => x[0]).filter((n) => linhaDe(n) === g).map((n) => '<button type="button" class="pag-item ' + c2 + '" data-act="mq-pag-pick" data-i="' + i + '" data-v="' + esc(n) + '" aria-pressed="' + (n === cur) + '">' + esc(nomeLoja(n)) + (n === cur ? ' ✓' : '') + '</button>').join(''); }).join('') + '</div>' : ''); };
     const adm = (i, m) => S.admin ? '<div class="adm-only" style="display:grid;gap:8px"><div><label class="lbl">Tipo de entrega <span class="tag-adm">ADM</span></label><select class="field mq-te" data-i="' + i + '">' + opt(BASE.tipos, m.tipoEnt, 'Escolha o tipo') + '</select></div>' +
-      '<div><label class="lbl">Pagador do frete <span class="tag-adm">ADM</span> <span class="hint">' + (m.pagador ? 'CNPJ ' + esc(cnpjOf(m.pagador) || '—') : '') + '</span></label><select class="field mq-pg" data-i="' + i + '">' + pagOpts(m.pagador) + '</select></div>' +
+      '<div><label class="lbl">Pagador do frete <span class="tag-adm">ADM</span> <span class="hint">' + (m.pagador ? 'CNPJ ' + esc(cnpjOf(m.pagador) || '—') : '') + '</span></label><div>' + pagBox(i, m.pagador) + '</div></div>' +
       '<div><label class="lbl">Departamento <span class="tag-adm">ADM</span></label><select class="field mq-dp" data-i="' + i + '">' + opt(uniq(S.lists.depts.concat(m.dept)).filter(Boolean), m.dept, 'Escolha o departamento') + '</select></div>' +
       '<div><label class="lbl">Categoria <span class="tag-adm">ADM</span></label><select class="field mq-ct" data-i="' + i + '">' + opt(BASE.cats, m.categoria, 'Escolha a categoria') + '</select></div></div>' : '';
     $('maqs').innerHTML = mq.map((m, i) => {
@@ -1909,6 +1911,8 @@ button.pill { cursor: pointer; }
       case 'clear-filters': S.f = { period: 'all', from: '', to: '', driver: '', plate: '', dept: '', q: '', open: false, lanc: '' }; $('f-q').value = ''; $('f-from').value = ''; $('f-to').value = ''; S.optSig = ''; render(); break;
       case 'pag-toggle': S.pagOpen = !S.pagOpen; renderFormOptions(); break;
       case 'pick': doPick(d.kind, d.v); break;
+      case 'mq-pag-toggle': S.mqPagOpen = S.mqPagOpen === +d.i ? -1 : +d.i; renderMaqs(); break;
+      case 'mq-pag-pick': { const mm = (S.form.maquinas || [])[+d.i]; if (mm) mm.pagador = d.v; S.mqPagOpen = -1; renderMaqs(); break; }
       case 'maq-add': S.form.maquinas = S.form.maquinas || []; S.form.maquinas.push({ tipoEnt: '', pagador: '', dept: '', categoria: '', produto: '', modelo: '', chassi: '' }); renderMaqs(); break;
       case 'maq-del': S.form.maquinas.splice(+d.i, 1); renderMaqs(); break;
       case 'nota-add': S.form.notas.push({ n: '', v: '' }); renderNotas(); break;
